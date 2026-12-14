@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit'
 import type { Actions, PageServerLoad } from './$types'
 import { AUTH_COOKIE_NAME, AuthError, authCookieOptions, getAuthService } from '$lib/server/auth'
+import { devLoginCodesEnabled } from '$lib/server/auth-config'
 
 function safeNext(value: FormDataEntryValue | string | null): string {
   const next = typeof value === 'string' ? value : ''
@@ -13,7 +14,11 @@ function errorStatus(error: AuthError): number {
   return 400
 }
 
-export const load: PageServerLoad = async ({ url }) => ({ next: safeNext(url.searchParams.get('next')) })
+export const load: PageServerLoad = async ({ url }) => ({
+  next: safeNext(url.searchParams.get('next')),
+  // AUTH_DEV_LOGIN_CODES under npm run dev: the code is in the terminal, not in an email.
+  devLoginCodes: devLoginCodesEnabled(),
+})
 
 export const actions: Actions = {
   requestCode: async ({ request }) => {
@@ -27,7 +32,9 @@ export const actions: Actions = {
         email: challenge.email,
         challengeId: challenge.challengeId,
         next,
-        message: 'We sent a six-digit login code to your email address.',
+        message: devLoginCodesEnabled()
+          ? 'Development sign-in: the six-digit login code is printed in the terminal running npm run dev.'
+          : 'We sent a six-digit login code to your email address.',
       }
     } catch (error) {
       if (error instanceof AuthError) {

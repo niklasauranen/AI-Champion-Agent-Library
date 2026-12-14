@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomInt, randomUUID, scryptSync, timingSafeE
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { env } from '$env/dynamic/private'
+import { devLoginCodesEnabled } from './auth-config'
 
 export const AUTH_COOKIE_NAME = 'aic_session'
 
@@ -457,6 +458,10 @@ export function getAuthService(): AuthService {
       allowedEmailDomains,
       adminEmails,
       sendCode: async (email, code) => {
+        if (devLoginCodesEnabled()) {
+          console.log(`[dev sign-in] login code for ${email}: ${code} (AUTH_DEV_LOGIN_CODES, npm run dev only; not emailed)`)
+          return
+        }
         const { sendLoginCode } = await import('./mail')
         await sendLoginCode(email, code)
       },

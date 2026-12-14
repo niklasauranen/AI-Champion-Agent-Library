@@ -291,6 +291,7 @@ Authentication variables in `.env`:
 |----------|---------|
 | `AUTH_ENABLED` | Optional; set to `false` to disable authentication (default: enabled) |
 | `AUTH_ADMIN_EMAILS` | Comma-separated admins: may sign in and manage users in the admin panel |
+| `AUTH_DEV_LOGIN_CODES` | Local development only: `true` prints the login code in the `npm run dev` terminal instead of emailing it, so sign-in and the admin panel can be tried without a mail service. Production builds ignore it. |
 | `AUTH_ALLOWED_EMAILS` | Comma-separated list of exact allowed addresses |
 | `AUTH_ALLOWED_EMAIL_DOMAINS` | Optional comma-separated list of allowed domains, e.g. `example.org,partner.example.org` |
 | `BREVO_API_KEY` | Brevo API key used by default; not required when `SMTP_SERVER` is set |

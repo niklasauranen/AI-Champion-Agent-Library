@@ -62,6 +62,7 @@ Defaults are read from the code. "unset" means the feature is off or the value c
 | `HF_CACHE_DIR` | `./db/models` (image `/app/db/models`) | Embedding model cache |
 | `AUTH_ENABLED` | enabled | Only `false` disables sign-in |
 | `AUTH_ADMIN_EMAILS` | empty | Comma-separated admins: may sign in and open the admin panel (`/admin`). Set only here. |
+| `AUTH_DEV_LOGIN_CODES` | off | `npm run dev` only: `true` prints the login code in the terminal instead of emailing it. Production builds and the container ignore it. |
 | `AUTH_ALLOWED_EMAILS`, `AUTH_ALLOWED_EMAIL_DOMAINS` | empty | Comma-separated allow-lists. Users can also be added in the admin panel (section 4, "Admin panel and user list"). The startup check needs at least one of these three. |
 | `AUTH_DB_PATH` | `runtime/auth/auth.db` (image `/app/runtime/auth/auth.db`) | Sessions, login codes, rate limits, the user list and its change log |
 | `AUTH_COOKIE_SECURE` | secure when the request URL is https | `true` forces, `false` disables |
