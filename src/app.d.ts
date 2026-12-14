@@ -1,7 +1,8 @@
 declare global {
   namespace App {
     interface Locals {
-      user: { email: string } | null
+      /** isAdmin: in AUTH_ADMIN_EMAILS (the admin panel, /admin). */
+      user: { email: string; isAdmin?: boolean } | null
     }
     interface Error {
       message: string

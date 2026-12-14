@@ -2,8 +2,9 @@ const env = process.env;
 const errors = [];
 const has = key => Boolean(env[key]?.trim());
 if (env.AUTH_ENABLED?.trim().toLowerCase() !== 'false') {
-  if (![env.AUTH_ALLOWED_EMAILS, env.AUTH_ALLOWED_EMAIL_DOMAINS].some(v => v?.split(',').some(x => x.trim())))
-    errors.push('AUTH_ALLOWED_EMAILS or AUTH_ALLOWED_EMAIL_DOMAINS is required');
+  // Admins are enough: they add everyone else in the admin panel (the user list lives in the sign-in database).
+  if (![env.AUTH_ADMIN_EMAILS, env.AUTH_ALLOWED_EMAILS, env.AUTH_ALLOWED_EMAIL_DOMAINS].some(v => v?.split(',').some(x => x.trim())))
+    errors.push('AUTH_ADMIN_EMAILS, AUTH_ALLOWED_EMAILS or AUTH_ALLOWED_EMAIL_DOMAINS is required');
   if (!has('AUTH_EMAIL_FROM')) errors.push('AUTH_EMAIL_FROM is required');
   if (!has('SMTP_SERVER') && !has('BREVO_API_KEY')) errors.push('SMTP_SERVER or BREVO_API_KEY is required');
   if (has('SMTP_SERVER') && has('SMTP_PORT') && (!/^\d+$/.test(env.SMTP_PORT) || +env.SMTP_PORT < 1 || +env.SMTP_PORT > 65535))

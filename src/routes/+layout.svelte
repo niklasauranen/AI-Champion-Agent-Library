@@ -40,6 +40,9 @@
         {#if data.themeEnabled}
           <ThemeToggle theme={data.theme} />
         {/if}
+        {#if data.user?.isAdmin}
+          <a href="/admin" class="text-sm font-medium text-[#FCE5D7] underline" data-testid="admin-link">Admin</a>
+        {/if}
         {#if data.user}
           <span class="hidden text-sm text-[#D5E4E9] sm:inline">{data.user.email}</span>
           <form method="POST" action="/logout">
