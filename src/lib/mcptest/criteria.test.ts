@@ -265,6 +265,8 @@ describe('no pre-existing test file was modified by Phase 15', () => {
     // button and the Customization Options box now render the page with the flag on (customizationUi: true).
     'src/routes/agents/customize-button.test.ts',
     'src/lib/components/customization.systems.kinds.test.ts',
+    // Autodeploy adjustments (b1cf7a8): one new case, the release image from PI_RUNNER_IMAGE; no existing assertion changed.
+    'src/lib/server/tryitout/runnerConfig.test.ts',
   ]
   it('git diff --diff-filter=M against the baseline lists no test file', () => {
     let start = ''

@@ -52,7 +52,7 @@
   <div class="mt-auto flex items-center gap-4 pt-5">
     <a
       href="/agents/{agent.slug}"
-      class="inline-flex min-h-[44px] items-center text-sm font-medium text-[#043B54] hover:text-[#246078] hover:underline focus-visible:ring-2 focus-visible:ring-indigo-600"
+      class="inline-flex min-h-[44px] items-center text-sm font-medium text-[#043B54] after:absolute after:inset-0 after:rounded-xl hover:text-[#246078] hover:underline focus-visible:ring-2 focus-visible:ring-indigo-600"
       aria-label="View details: {agent.title}"
     >
       View details
@@ -60,7 +60,7 @@
     {#if agent.tryItOutMode === 'runnable'}
       <a
         href="/agents/{agent.slug}?tryout=1#try-out"
-        class="rounded-lg bg-[#043B54] px-3 py-2 text-sm font-medium text-white hover:bg-[#246078] focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+        class="relative z-10 rounded-lg bg-[#043B54] px-3 py-2 text-sm font-medium text-white hover:bg-[#246078] focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
         aria-label="Try out {agent.title}"
       >
         Try out

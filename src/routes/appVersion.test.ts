@@ -18,7 +18,7 @@ describe('top bar version', () => {
     vi.stubEnv('VITE_APP_VERSION', 'v1.4.8')
     const { container } = mount()
     const nav = container.querySelector('nav[aria-label="Primary"]') as HTMLElement
-    const name = Array.from(nav.querySelectorAll('a')).find((a) => a.textContent === 'AIC Agent Library')!
+    const name = Array.from(nav.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'AIC Agent Library')!
     expect(name.parentElement?.querySelector('[data-testid="app-version"]')?.textContent).toBe('v1.4.8')
     await expectNoAxeViolations(container)
   })
