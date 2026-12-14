@@ -211,7 +211,7 @@ Additional tables (both cascade on `agents.slug`):
 | `agent_embeddings` | `slug`, `model`, `content_hash`, `vector` (384-d float blob), `updated_at`; written by ingest unless `SEARCH_EMBEDDINGS=off`, skipped when the hash is unchanged |
 | `agent_kinds` | Phase 13 sidecar: `kind`, `framework`, `topology`, `members` (JSON), `source_format`, `extras` (JSON, capped), `updated_at`; only written and read with `AGENT_KINDS` on. DDL is duplicated in `src/lib/spec/kinds-ddl.ts` (a test keeps both in sync) |
 
-The authentication database is separate (`AUTH_DB_PATH`, default `runtime/auth/auth.db`).
+The authentication database is separate (`AUTH_DB_PATH`, default `runtime/auth/auth.db`). Besides sessions and login codes it holds the admin panel's user list (`allowed_users`: `email`, `added_by`, `added_at`, `last_sign_in_at`) and its change log (`access_audit`). `src/lib/server/auth.ts` creates them; `deploy/import-env-users.cjs` (the one-time import of `AUTH_ALLOWED_EMAILS`) creates the same two tables, and `src/lib/server/auth.admin.test.ts` keeps both equal.
 
 `toolNames` and `tags` are stored as JSON strings and deserialized in load functions before being passed to components.
 
@@ -441,7 +441,7 @@ Related non-flag switches: `MCP_TESTER_RUNTIME=container`, `SEARCH_EMBEDDINGS=of
 
 ## Authentication
 
-`src/hooks.server.ts` gates every route except `/login`, `/health` and `/api/llm/*` (the proxy uses per-lease bearer tokens). It also covers `/api/mcp-generate` and `/api/mcp-test/*` when `AUTH_ENABLED=true` (D-476). An unauthenticated API call gets 401 `{ message: 'Authentication required' }`; all API error bodies use `message` (D-461). `handleError` in the same file logs unexpected errors with a redacted detail under a short reference id and returns `{ message: 'Internal Error', ref }`; `+error.svelte` shows `Reference: <ref>` for 5xx (D-462). `/health` is a readiness check: 503 `{ message }` when the database or the `agents` table is unavailable (D-460). Passwordless six-digit codes by Brevo or SMTP, allow-lists `AUTH_ALLOWED_EMAILS` and `AUTH_ALLOWED_EMAIL_DOMAINS`, sessions in the auth database (`AUTH_DB_PATH`), `AUTH_ENABLED=false` disables the gate. Details: README "Passwordless consortium access".
+`src/hooks.server.ts` gates every route except `/login`, `/health` and `/api/llm/*` (the proxy uses per-lease bearer tokens). It also covers `/api/mcp-generate` and `/api/mcp-test/*` when `AUTH_ENABLED=true` (D-476). An unauthenticated API call gets 401 `{ message: 'Authentication required' }`; all API error bodies use `message` (D-461). `handleError` in the same file logs unexpected errors with a redacted detail under a short reference id and returns `{ message: 'Internal Error', ref }`; `+error.svelte` shows `Reference: <ref>` for 5xx (D-462). `/health` is a readiness check: 503 `{ message }` when the database or the `agents` table is unavailable (D-460). Passwordless six-digit codes by Brevo or SMTP, allow-lists `AUTH_ALLOWED_EMAILS` and `AUTH_ALLOWED_EMAIL_DOMAINS`, sessions in the auth database (`AUTH_DB_PATH`), `AUTH_ENABLED=false` disables the gate. Admins (`AUTH_ADMIN_EMAILS`) get `locals.user.isAdmin` and the admin panel (`src/routes/admin`, 404 for everyone else; every action checks again), which adds and removes users in the auth database's `allowed_users`. Access is checked on every request (`AuthService.getSession`), so a removal ends open sessions at once. Details: README "Passwordless consortium access".
 
 ## Try It Out
 

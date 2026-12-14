@@ -52,8 +52,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   const token = event.cookies.get(AUTH_COOKIE_NAME)
-  const session = token ? getAuthService().getSession(token) : null
-  event.locals.user = session ? { email: session.email } : null
+  const auth = getAuthService()
+  const session = token ? auth.getSession(token) : null
+  // isAdmin: AUTH_ADMIN_EMAILS in the server env file; opens the admin panel (/admin).
+  event.locals.user = session ? { email: session.email, isAdmin: auth.isAdmin(session.email) } : null
   if (token && session) {
     event.cookies.set(AUTH_COOKIE_NAME, token, authCookieOptions(event.url, session.expiresAt))
   }

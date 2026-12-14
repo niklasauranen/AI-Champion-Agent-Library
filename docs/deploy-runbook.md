@@ -61,8 +61,10 @@ Defaults are read from the code. "unset" means the feature is off or the value c
 | `CATALOG_DB_PATH` | `./db/catalog.db` (image `/app/db/catalog.db`) | |
 | `HF_CACHE_DIR` | `./db/models` (image `/app/db/models`) | Embedding model cache |
 | `AUTH_ENABLED` | enabled | Only `false` disables sign-in |
-| `AUTH_ALLOWED_EMAILS`, `AUTH_ALLOWED_EMAIL_DOMAINS` | empty | Comma-separated allow-lists |
-| `AUTH_DB_PATH` | `runtime/auth/auth.db` (image `/app/runtime/auth/auth.db`) | Sessions, login codes, rate limits |
+| `AUTH_ADMIN_EMAILS` | empty | Comma-separated admins: may sign in and open the admin panel (`/admin`). Set only here. |
+| `AUTH_DEV_LOGIN_CODES` | off | `npm run dev` only: `true` prints the login code in the terminal instead of emailing it. Production builds and the container ignore it. |
+| `AUTH_ALLOWED_EMAILS`, `AUTH_ALLOWED_EMAIL_DOMAINS` | empty | Comma-separated allow-lists. Users can also be added in the admin panel (section 4, "Admin panel and user list"). The startup check needs at least one of these three. |
+| `AUTH_DB_PATH` | `runtime/auth/auth.db` (image `/app/runtime/auth/auth.db`) | Sessions, login codes, rate limits, the user list and its change log |
 | `AUTH_COOKIE_SECURE` | secure when the request URL is https | `true` forces, `false` disables |
 | `BREVO_API_KEY`, `AUTH_EMAIL_FROM`, `AUTH_EMAIL_FROM_NAME` | none | Default mail transport |
 | `SMTP_SERVER`, `SMTP_PORT` | none, `25` | Plain-TCP relay; overrides Brevo when set |
@@ -139,6 +141,26 @@ For an unattended server, an administrator can enable the deployment user's
 systemd user manager at boot and after logout with
 `sudo loginctl enable-linger <deployment-user>`. This keeps the enabled user
 socket available; it does not itself configure the app containers to start at boot.
+
+### Admin panel and user list
+
+Admins (`AUTH_ADMIN_EMAILS` in the env file) see an "Admin" link in the header. The panel (`/admin`) adds and removes the users who may sign in; everyone else gets 404 there. The user list and a log of the changes are kept in the sign-in database (`AUTH_DB_PATH`, the `auth-data` volume), so they survive redeploys; the catalog database is rebuilt into every image and is not used for them. Removing a user ends their open sessions at once. An address the env file still allows keeps working until it is also taken out of the env file (the panel says so).
+
+**One-time import, after the first deploy with the admin panel.** As the deployment user, from the repository checkout:
+
+```bash
+# 1. Before the first deploy with this change: add the admins to the env file, e.g.
+#    AUTH_ADMIN_EMAILS=first.admin@example.org,developer@example.org
+#    and back up the sign-in database (section 6).
+bash ./deploy.sh
+bash deploy/import-env-users.sh --dry-run   # reports what it would import, changes nothing
+bash deploy/import-env-users.sh             # copies AUTH_ALLOWED_EMAILS into the user list
+```
+
+- `deploy/import-env-users.sh` runs `deploy/import-env-users.cjs` inside the running app container (`APP_CONTAINER_NAME`, default `aic-agent-library`), which has the env file's values and the database volume. It prints counts only, no addresses.
+- It is safe to run again: addresses already on the list are skipped. Admins are not imported (the env file lets them in). `AUTH_ALLOWED_EMAIL_DOMAINS` is not imported and keeps working from the env file.
+- Afterwards `AUTH_ALLOWED_EMAILS` can be removed from the env file (keep `AUTH_ADMIN_EMAILS`); the change applies at the next deploy or restart. The panel lists the env-file entries read-only.
+- Without Podman (a bare-metal run): `node --env-file=.env deploy/import-env-users.cjs [--dry-run]` from the app directory.
 
 ### Socket startup errors
 
@@ -259,7 +281,7 @@ change does not require reinstalling the root-owned poller or systemd units.
 ## 6. Backups
 
 - `db/` holds `catalog.db` (rebuildable from `data/agents/` with `npm run ingest`, so a backup is a convenience) and `db/models` (rebuildable, about 90 MB download).
-- The data that cannot be rebuilt is the auth database (`runtime/auth/auth.db`, in the `auth-data` volume): sessions, rate limits and the `login_code_recipients` table. Back it up with SQLite's online backup (`sqlite3 auth.db ".backup out.db"`), or with the app stopped; the database may use WAL, so never copy only the main file of a running instance.
+- The data that cannot be rebuilt is the auth database (`runtime/auth/auth.db`, in the `auth-data` volume): sessions, rate limits, the `login_code_recipients` table, and the user list of the admin panel (`allowed_users`, with its change log `access_audit`). Back it up with SQLite's online backup (`sqlite3 auth.db ".backup out.db"`), or with the app stopped; the database may use WAL, so never copy only the main file of a running instance.
 - Back up `.env` separately and securely (it contains keys); it is gitignored and never copied into the image.
 
 ## 7. Health check

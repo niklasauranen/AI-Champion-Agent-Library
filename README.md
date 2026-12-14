@@ -261,7 +261,8 @@ is not copied into the image.
 ### Passwordless consortium access
 
 All catalog, agent and Try out routes require a passwordless sign-in. Access is
-limited to the exact addresses listed in `AUTH_ALLOWED_EMAILS` and addresses in
+limited to the admins in `AUTH_ADMIN_EMAILS`, the users added in the admin panel,
+the exact addresses listed in `AUTH_ALLOWED_EMAILS` and addresses in
 the domains listed in `AUTH_ALLOWED_EMAIL_DOMAINS`. A whitelisted user receives
 a six-digit, single-use code through Brevo by default. If
 `SMTP_SERVER` is configured, the code is sent through that unauthenticated SMTP
@@ -271,15 +272,26 @@ Every address to which a code was successfully sent is retained in the
 `login_code_recipients` table of the authentication database, along with the
 first and latest send timestamps and the total send count.
 
+Admins see an "Admin" link in the header. The admin panel (`/admin`) adds and
+removes users; it is 404 for everyone else. The user list is kept in the
+authentication database, so it survives redeploys, and removing a user ends
+their sessions at once. Admins are set only in the env file, so no one can grant
+admin rights from the web page. `deploy/import-env-users.sh` copies
+`AUTH_ALLOWED_EMAILS` into the user list once (see `docs/deploy-runbook.md`,
+"Admin panel and user list").
+
 Authentication is enabled by default. To allow access without signing in, set
 `AUTH_ENABLED=false` in `.env` and restart the application. When authentication
-is disabled, the email whitelist and email transport settings are not used.
+is disabled, the email whitelist and email transport settings are not used, and
+there is no admin panel.
 
 Authentication variables in `.env`:
 
 | Variable | Purpose |
 |----------|---------|
 | `AUTH_ENABLED` | Optional; set to `false` to disable authentication (default: enabled) |
+| `AUTH_ADMIN_EMAILS` | Comma-separated admins: may sign in and manage users in the admin panel |
+| `AUTH_DEV_LOGIN_CODES` | Local development only: `true` prints the login code in the `npm run dev` terminal instead of emailing it, so sign-in and the admin panel can be tried without a mail service. Production builds ignore it. |
 | `AUTH_ALLOWED_EMAILS` | Comma-separated list of exact allowed addresses |
 | `AUTH_ALLOWED_EMAIL_DOMAINS` | Optional comma-separated list of allowed domains, e.g. `example.org,partner.example.org` |
 | `BREVO_API_KEY` | Brevo API key used by default; not required when `SMTP_SERVER` is set |

@@ -16,6 +16,11 @@
     <p class="mt-3 text-sm leading-6 text-gray-600">
       Access is currently limited to approved consortium email addresses. No password is needed.
     </p>
+    {#if data.devLoginCodes}
+      <p class="mt-3 rounded-md border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800" data-testid="dev-login-codes">
+        Development sign-in (AUTH_DEV_LOGIN_CODES): the code is printed in the terminal running npm run dev, not emailed.
+      </p>
+    {/if}
 
     {#if form?.error}
       <div id="login-error" class="mt-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
