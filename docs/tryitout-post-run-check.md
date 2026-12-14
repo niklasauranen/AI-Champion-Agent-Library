@@ -26,7 +26,8 @@ check is own code, makes no model call and costs no tokens. It catches the slips
   rounded up to whole 3 m sticks, block titles from the upload), the class rows with a per-row "tool check" column,
   the review items and the check summary. It is written only when the class rows meet the contract.
 
-The agent's own files are never changed or removed. The job's status is the agent's: a mismatch does not fail the job,
+The agent's own files are never removed, and never changed except by the gap fill below (the agent's output as
+written is then kept as `result.agent.md`). The job's status is the agent's: a mismatch does not fail the job,
 and a check that throws only gives the line `helper check failed to run; the result is unchecked`. A report or
 spreadsheet is left out (with a feed line saying why) when the output already has a file of that name or the artifact
 is at its file or size cap; the badge then still shows the status, without a file name.
@@ -67,6 +68,41 @@ it cannot read it. Uploads of agents without a step are passed on byte for byte.
 The post-run check compares the result with the original upload, so the step and the check cannot hide each other's
 mistakes. On the direct-model fallback, a job with a file also sends the task text (behind its own data delimiter),
 as the container path does with `task.txt`.
+
+## Rows the agent left out
+
+A model copying or working out one row per input item sometimes leaves a row out, most often the last one. The
+helpers read every row (with or without a final newline, also with CRLF line endings) and the check names a missing
+row (`W-07: missing in result`). Two remedies, both from the agent's tool, never from a model
+(`src/lib/rowFill.ts`, the per-agent lines in `src/lib/server/tryitout/rowReference.ts`):
+
+- **Row anchor, before the run.** The run instruction names every item the result must cover, in input order: `The
+  input has 7 items: W-01, ..., W-07. Every section of the result that lists the items must have every one of them,
+  in this order; leave none out, also not the last one.` The feed says `tool step: the run instruction names every item
+  the result must cover, in input order`. The ids come from the original input, read by the agent's helper; an id
+  that is not a plain token (letters, digits, `._:/-`, at most 40 characters) means no anchor, and more than 150 ids
+  are named by the first and the last. All 11 agents with a check; for scope-rule-drafter the items are the note
+  sentences S-1, S-2, ... of the task. On the container path the sentence ends the pi instruction; on the
+  direct-model fallback it stands after the skill, before the data.
+- **Gap fill, after the run.** When the check does not pass and the result left items out of a section, the tool
+  puts its own line for each one back where it belongs (input order; a table row in the result's own column order,
+  a column the tool does not know gets `-`), in every section of its reference result that the result has. The fill
+  is kept only when the check then passes on every cell: a result with any other problem stays exactly as the agent
+  wrote it, and the check lists everything. When kept:
+  - `result.md` (or `result.txt`) is the completed result, starting with `Completed by the tool: the agent left out
+    item W-07. ...`; the agent's output as written is `result.agent.md` (`.txt`) next to it;
+  - the badge says match, `..., after the tool added the 1 item the agent left out (W-07)`; the feed adds a line
+    naming the items; the report adds `## Rows the agent left out` and the check of the agent's output as written;
+  - the pipelines and the downloads get the completed result; the live smoke test (`scripts/smoke-agent.ts`) judges
+    the agent, so it reads `result.agent.md`.
+
+  No fill when the output already has `result.agent.md`, or when the artifact is at its cap (the feed says so). Ten
+  agents: not scope-rule-drafter, whose sentence outcomes are partly the agent's judgement. For bms-digital-twin the
+  free-text `note` of an added row is `-`. `src/lib/server/tryitout/rowReference.test.ts` leaves the last item out of
+  every shipped example (once, and from every section) and requires the completed result to pass the check.
+
+To give a new agent with a check both remedies, add its row reference to `ROW_REFERENCES` (the item ids in input
+order and the tool's lines in the result's format, with the result's `## ` headings).
 
 ## Adding one
 

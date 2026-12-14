@@ -20,11 +20,15 @@ import { logDetail, publicErrorMessage } from './redact'
 import { localMcpAgent, type LocalMcpAgent } from '../localMcp/agents'
 import { applyPostRunCheck } from './postRunCheck'
 import { PRE_RUN_STEPS, applyPreRunStep } from './preRunStep'
+import { ANCHOR_EVENT, anchorFor } from './rowReference'
 
-/** Names only the input files that were actually staged, so Pi never tries to read a missing upload. */
-export function piInstruction(hasUpload: boolean): string {
+/**
+ * Names only the input files that were actually staged, so Pi never tries to read a missing upload. With an anchor
+ * (src/lib/rowFill.ts: the item ids the result must cover, from the agent's tool), that sentence follows.
+ */
+export function piInstruction(hasUpload: boolean, anchor: string | null = null): string {
   const inputs = hasUpload ? 'task.txt and upload.txt' : 'task.txt only; no file was uploaded'
-  return `Follow the skill. Inputs are in ./input (${inputs}). Write all deliverables as files in ./output.`
+  return `Follow the skill. Inputs are in ./input (${inputs}). Write all deliverables as files in ./output.${anchor ? ` ${anchor}` : ''}`
 }
 
 // App-side backstop beyond the in-container `timeout` (covers a hung exec stream).
@@ -52,6 +56,7 @@ export function buildPiArgs(
   slug: string,
   hasUpload = true,
   extension: LocalMcpAgent | null = localMcpAgent(slug),
+  anchor: string | null = null,
 ): string[] {
   return [
     'timeout',
@@ -81,7 +86,7 @@ export function buildPiArgs(
     '--append-system-prompt',
     `${AGENT_DIR}/base-prompt.md`,
     '--',
-    `/skill:${slug} ${piInstruction(hasUpload)}`,
+    `/skill:${slug} ${piInstruction(hasUpload, anchor)}`,
   ]
 }
 
@@ -140,6 +145,9 @@ export async function runJobInContainer(jobId: string): Promise<void> {
       staged.push({ path: `${jobId}/input/upload.txt`, content })
     }
     await bounded(runtime.putFiles(containerId, WORK_ROOT_IN_CONTAINER, staged), ENGINE_CALL_TIMEOUT_MS)
+    // The row anchor: the instruction names every item the result must cover (from the original input, by the tool).
+    const anchor = anchorFor(slug, upload === null ? job.task : new TextDecoder('utf-8').decode(upload), job.task)
+    if (anchor) pushEvent(jobId, ANCHOR_EVENT)
 
     pushEvent(jobId, 'starting pi…')
     const tracker = createCompletionTracker()
@@ -170,7 +178,7 @@ export async function runJobInContainer(jobId: string): Promise<void> {
     try {
       result = await Promise.race([
         runtime.exec(containerId, {
-          cmd: buildPiArgs(cfg, slug, job.fileName !== null),
+          cmd: buildPiArgs(cfg, slug, job.fileName !== null, localMcpAgent(slug), anchor),
           workingDir: jobDir,
           onStdout: (chunk) => parser.push(chunk),
           onStderr: (chunk) => {

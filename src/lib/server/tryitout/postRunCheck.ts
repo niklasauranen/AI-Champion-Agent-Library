@@ -5,8 +5,11 @@
 // fallback alike (docs/tryitout-post-run-check.md). A check is deterministic own code (no model call): it reads the
 // job's input and output files and returns a report. The report (and, for some agents, a spreadsheet) is added to
 // the artifact as extra files, its summary (plus the first findings) goes to the progress feed, and its status is
-// kept on the job for the "Checked by tool" badge (GET /api/tryitout/jobs/:id/check). A check never changes or
-// removes the agent's own files and never fails the job: a check that throws only costs the report.
+// kept on the job for the "Checked by tool" badge (GET /api/tryitout/jobs/:id/check). A check never removes the
+// agent's own files and never fails the job: a check that throws only costs the report. One exception changes a file:
+// when the agent left items out and the tool's own lines for them make the check pass on every cell, the result file
+// is completed with those lines and the agent's output as written is kept next to it (docs/tryitout-post-run-check.md,
+// "Rows the agent left out"; src/lib/rowFill.ts).
 
 import { RESULT_COLS } from '$lib/ebom/ebomJoin'
 import { checkEbomResult, hasResultTable } from '$lib/ebom/ebomCheck'
@@ -28,6 +31,8 @@ import type { CheckStatus, JobCheck } from '$lib/tryItOutCheck'
 import { MAX_ARTIFACT_BYTES, MAX_ARTIFACT_FILES } from './artifact'
 import { pushEvent, setCheck } from '../tryItOutJobs'
 import { logDetail } from './redact'
+import { fillMissing, addedIds, fillNote } from '$lib/rowFill'
+import { rowReferenceFor } from './rowReference'
 
 export interface PostRunInput {
   /** The task text of the job. */
@@ -56,6 +61,8 @@ export interface PostRunReport {
   findings: string[]
   /** Further files for the artifact, after the report (e.g. ebom.xlsx). */
   attachments?: OutFile[]
+  /** The output file that was checked, if any (the one a gap fill completes). */
+  resultFile?: string
 }
 
 export type PostRunCheck = (input: PostRunInput) => PostRunReport
@@ -206,6 +213,7 @@ export const ebomJoinCheck: PostRunCheck = ({ task, upload, files }) => {
       summary: `helper check: could not read the input or result (${r.out.replace(/^error: /, '').slice(0, 200)})`,
       status: 'not-checked',
       findings: [],
+      resultFile,
     }
   }
   const repairs = r.repairs ?? []
@@ -230,6 +238,7 @@ export const ebomJoinCheck: PostRunCheck = ({ task, upload, files }) => {
     status: r.code === 0 ? 'match' : 'differences',
     findings: [...r.problems, ...r.diffs],
     attachments: xlsx ? [{ name: EBOM_XLSX_FILE, bytes: xlsx }] : [],
+    resultFile,
   }
 }
 
@@ -281,6 +290,7 @@ export function helperCheck(spec: HelperCheckSpec): PostRunCheck {
         summary: `helper check: could not read the input or result (${r.out.replace(/^error: /, '').slice(0, 200)})`,
         status: 'not-checked',
         findings: [],
+        resultFile,
       }
     }
     const lines = r.out.split('\n')
@@ -300,6 +310,7 @@ export function helperCheck(spec: HelperCheckSpec): PostRunCheck {
       summary,
       status: r.code === 0 ? 'match' : 'differences',
       findings: diffs,
+      resultFile,
     }
   }
 }
@@ -362,12 +373,78 @@ export const POST_RUN_CHECKS: ReadonlyMap<string, PostRunCheck> = new Map<string
 ])
 
 export interface PostRunResult {
-  /** Files to add to the artifact (the report first), possibly none. */
+  /**
+   * Files to add to the artifact (the report first), possibly none. With a gap fill also the completed result file,
+   * which replaces the agent's, and the agent's output as written (GapFill).
+   */
   files: OutFile[]
   /** Progress feed lines, in order. */
   events: string[]
   /** The check status for the job, or null when the agent has no check. */
   check: JobCheck | null
+}
+
+/** The name the agent's own output keeps when the tool completes it: result.md -> result.agent.md. */
+export function agentCopyName(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? `${name.slice(0, dot)}.agent${name.slice(dot)}` : `${name}.agent`
+}
+
+export interface GapFill {
+  /** The result file, completed. */
+  file: string
+  text: string
+  /** Where the agent's output as written is kept. */
+  agentFile: string
+  /** The items the tool added, in input order. */
+  ids: string[]
+}
+
+/**
+ * The check again on the result completed with the tool's own lines for the items the agent left out
+ * (src/lib/rowFill.ts). Null unless that check passes on every cell: a fill never hides a wrong row, and a result
+ * with other problems stays exactly as the agent wrote it.
+ */
+export function tryGapFill(
+  slug: string,
+  input: PostRunInput,
+  report: PostRunReport,
+  check: PostRunCheck,
+): { report: PostRunReport; fill: GapFill } | null {
+  if (report.status === 'match' || !report.resultFile || !Object.hasOwn(input.files, report.resultFile)) return null
+  const ref = rowReferenceFor(slug, input.upload ?? input.task, input.task)
+  if (!ref || !ref.reference) return null
+  const filled = fillMissing(text(input.files[report.resultFile]), ref)
+  const ids = addedIds(filled, ref)
+  if (!ids.length) return null
+  const agentFile = agentCopyName(report.resultFile)
+  if (Object.hasOwn(input.files, agentFile)) return null
+  const completed = `${fillNote(ids, agentFile)}\n\n${filled.text}`
+  const again = check({ ...input, files: { ...input.files, [report.resultFile]: new TextEncoder().encode(completed) } })
+  if (again.status !== 'match') return null
+  return { report: again, fill: { file: report.resultFile, text: completed, agentFile, ids } }
+}
+
+/** The report of a completed result: the passing check, then what was added, then the check of the agent's output. */
+function filledReport(before: PostRunReport, after: PostRunReport, fill: GapFill): PostRunReport {
+  const items = fill.ids.join(', ')
+  const asWritten = before.text.replace(/^# .*$/m, `## The check of the agent's output as written (${fill.agentFile})`)
+  return {
+    ...after,
+    text: [
+      after.text.trimEnd(),
+      '',
+      '## Rows the agent left out',
+      `The agent's result left out ${plural(fill.ids.length, 'item')}: ${items}. The tool added the lines for ${fill.ids.length === 1 ? 'it' : 'them'}`,
+      `from its own values, in input order, and the check above was run on the completed result (${fill.file}). The`,
+      `result says so at the top. The agent's output as it wrote it is ${fill.agentFile}.`,
+      '',
+      asWritten.trimEnd(),
+      '',
+    ].join('\n'),
+    summary: `${after.summary}, after the tool added the ${plural(fill.ids.length, 'item')} the agent left out (${items})`,
+    findings: [],
+  }
 }
 
 /** Runs the slug's check, if any. Pure apart from logging; never throws. */
@@ -389,20 +466,44 @@ export function runPostRunCheck(
       check: { status: 'not-checked', summary: 'the check failed to run; the result is unchecked', file: null },
     }
   }
-  const events = [report.summary]
+
+  const names = Object.keys(input.files)
+  let count = names.length
+  let total = names.reduce((n, k) => n + input.files[k].byteLength, 0)
+  const files: OutFile[] = []
+  const fillFiles: OutFile[] = []
+  const fillEvents: string[] = []
+  // Items the agent left out: completed from the tool's own lines when that makes the check pass.
+  try {
+    const f = tryGapFill(slug, input, report, check)
+    if (f) {
+      const bytes = new TextEncoder().encode(f.fill.text)
+      const kept = input.files[f.fill.file]
+      // The agent's file moves to its copy (same bytes) and the completed one takes its name: one file and its bytes more.
+      if (count + 1 > MAX_ARTIFACT_FILES || total + bytes.byteLength > MAX_ARTIFACT_BYTES) {
+        fillEvents.push(`the agent left out ${f.fill.ids.join(', ')}; not completed by the tool: the output is at the artifact limit`)
+      } else {
+        report = filledReport(report, f.report, f.fill)
+        fillFiles.push({ name: f.fill.file, bytes }, { name: f.fill.agentFile, bytes: kept })
+        count += 1
+        total += bytes.byteLength
+        fillEvents.push(`  the agent left out ${f.fill.ids.join(', ')}; the tool added the lines from its own values (the agent's output as written: ${f.fill.agentFile})`)
+      }
+    }
+  } catch (err) {
+    logDetail(`gap fill for ${slug} failed:`, err)
+  }
+
+  const events = [report.summary, ...fillEvents]
   for (const f of report.findings.slice(0, MAX_FEED_FINDINGS)) events.push(`  ${f}`)
   if (report.findings.length > MAX_FEED_FINDINGS) {
     events.push(`  … and ${report.findings.length - MAX_FEED_FINDINGS} more in ${report.file}`)
   }
 
   const wanted: OutFile[] = [{ name: report.file, bytes: new TextEncoder().encode(report.text) }, ...(report.attachments ?? [])]
-  const names = Object.keys(input.files)
-  let count = names.length
-  let total = names.reduce((n, k) => n + input.files[k].byteLength, 0)
-  const files: OutFile[] = []
   for (const f of wanted) {
     let skip: string | null = null
-    if (Object.hasOwn(input.files, f.name)) skip = `the output already has a file named ${f.name}`
+    if (Object.hasOwn(input.files, f.name) || fillFiles.some((x) => x.name === f.name)) skip = `the output already has a file named ${f.name}`
     else if (count + 1 > MAX_ARTIFACT_FILES) skip = `the output already has ${count} files`
     else if (total + f.bytes.byteLength > MAX_ARTIFACT_BYTES) skip = 'the output is at the artifact size limit'
     if (skip) {
@@ -415,7 +516,7 @@ export function runPostRunCheck(
   }
   const reportAdded = files.some((f) => f.name === report.file)
   return {
-    files,
+    files: [...files, ...fillFiles],
     events,
     check: { status: report.status, summary: report.summary.replace(/^helper check: /, ''), file: reportAdded ? report.file : null },
   }
