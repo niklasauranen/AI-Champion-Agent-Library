@@ -52,8 +52,8 @@ Then:
 2. Check that the first agent's `data/tryitout-prompts/<slug>/example.yaml` has a `file`. It is the pipeline's
    starting data, and its `file_label` and `task_label` label the page's inputs. The task box starts with that
    example's `task`. Every later agent gets its own example `task` as its task text.
-3. Open `/pipelines/<slug>` with the dev server. The list page `/pipelines` and each member agent's page ("Step n of
-   the pipeline …") link to it.
+3. Open `/pipelines/<slug>` with the dev server. The list page `/pipelines` (the Pipelines tab) and each member agent's
+   page ("Step n of the pipeline …") link to it.
 4. Add a test (see [Tests](#tests)).
 
 ## pipeline.yaml

@@ -430,8 +430,17 @@ export interface SmokeDeps {
   out?: (s: string) => void
 }
 
-function pickResult(dir: string, files: string[]): string | null {
-  const name = files.find((f) => f.endsWith('result.md')) ?? files.find((f) => f.endsWith('result.txt')) ?? null
+/**
+ * The agent's result. When the tool completed a result that left items out (docs/tryitout-post-run-check.md, "Rows
+ * the agent left out"), the agent's output as written is result.agent.md: the smoke test judges the agent, so that one.
+ */
+export function pickResult(dir: string, files: string[]): string | null {
+  const name =
+    files.find((f) => f.endsWith('result.agent.md')) ??
+    files.find((f) => f.endsWith('result.agent.txt')) ??
+    files.find((f) => f.endsWith('result.md')) ??
+    files.find((f) => f.endsWith('result.txt')) ??
+    null
   return name ? join(dir, name) : null
 }
 

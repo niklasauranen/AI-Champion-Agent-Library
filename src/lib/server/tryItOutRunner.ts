@@ -23,6 +23,7 @@ import { MODEL, modelParams } from './tryItOutModel'
 import { zipOutputDir } from './tryitout/artifact'
 import { SAVED_EXAMPLE_EVENT, savedExampleFor, shortcutEnabled } from './tryitout/savedExample'
 import { applyPostRunCheck } from './tryitout/postRunCheck'
+import { ANCHOR_EVENT, anchorFor } from './tryitout/rowReference'
 import { applyPreRunStep } from './tryitout/preRunStep'
 import { runJobInContainer } from './tryitout/piRunner'
 import { getTryItOutService } from './tryitout/service'
@@ -164,6 +165,10 @@ export async function runDirectLlmJob(jobId: string): Promise<void> {
 
     const { basePrompt, skill } = await loadPromptFor(job.agentId)
 
+    // The row anchor, as on the container path: the item ids the result must cover, from the original input.
+    const anchor = anchorFor(job.agentId, inputText, job.task)
+    if (anchor) pushEvent(jobId, ANCHOR_EVENT)
+
     // D-12: emitted immediately before issuing the request — not on a
     // timer, not after the call resolves.
     pushEvent(jobId, 'calling model…')
@@ -172,7 +177,7 @@ export async function runDirectLlmJob(jobId: string): Promise<void> {
       ...modelParams(),
       // The agent's optional tool step rewrites the data it reads; with a file, the task text goes along (an agent such
       // as scope-rule-drafter reads its notes from the task and its data from the file).
-      input: composePrompt({ basePrompt, skill, inputText: applyPreRunStep(jobId, job.agentId, inputText, job.fileName !== null ? job.task : undefined), task: job.fileName !== null ? job.task : undefined }),
+      input: composePrompt({ basePrompt, skill, inputText: applyPreRunStep(jobId, job.agentId, inputText, job.fileName !== null ? job.task : undefined), task: job.fileName !== null ? job.task : undefined, anchor }),
     })
 
     const text = response.output_text

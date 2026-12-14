@@ -4,6 +4,11 @@
    Controls with their own ring utilities keep them; this covers everything else
    (selects, links, summary, login inputs) and survives `outline-none` resets. */
 @layer base {
+  /* The page keeps its width whether it scrolls or not, so the top bar and the Agent catalog / Pipelines tabs do not
+     shift sideways when moving between a long and a short page. */
+  html {
+    scrollbar-gutter: stable;
+  }
   :focus-visible {
     outline: 2px solid var(--color-indigo-600);
     outline-offset: 2px;
