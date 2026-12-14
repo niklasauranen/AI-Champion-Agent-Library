@@ -7,11 +7,19 @@ The runner is generic: a pipeline is a `pipeline.yaml` naming agents and the han
 two: "Plain-language rules to E-BOM to M-BOM" and "Clashes to RFIs". To add one,
 see [adding-a-pipeline.md](adding-a-pipeline.md).
 
+## Where pipelines are in the site
+
+The library has two tabs under the top bar: **Agent catalog** (`/catalog`, with the agent and compare pages) and
+**Pipelines** (`/pipelines`, the list of every folder of `data/pipelines`, and each pipeline's page). The tab of the
+page's section is marked (`aria-current`: `page` on the list itself, `true` on its sub-pages). Sign-in, the MCP test
+page and error pages show no tabs. The sections are `src/lib/librarySection.ts`, the tabs
+`src/lib/components/LibraryTabs.svelte`, placed by `src/routes/+layout.svelte`. Each member agent's page also links to
+its pipeline ("Step n of the pipeline …").
+
 ## Plain-language rules to E-BOM to M-BOM
 
-Page: `/pipelines/rules-to-mbom`. Definition: `data/pipelines/rules-to-mbom/pipeline.yaml`. Ways in: the "Agent pipelines"
-link in the catalog's filter bar, next to Status (the list `/pipelines`, every folder of `data/pipelines`) and each member agent's page ("Step n of
-the pipeline …").
+Page: `/pipelines/rules-to-mbom`. Definition: `data/pipelines/rules-to-mbom/pipeline.yaml`. Ways in: the Pipelines tab (the list
+`/pipelines`) and each member agent's page ("Step n of the pipeline …"); see above.
 
 | # | What happens | Who |
 |---|---|---|

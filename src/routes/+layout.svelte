@@ -1,9 +1,15 @@
 <script>
   import '../app.css'
   import ThemeToggle from '$lib/components/ThemeToggle.svelte'
+  import LibraryTabs from '$lib/components/LibraryTabs.svelte'
+  import { page } from '$app/state'
+  import { librarySection } from '$lib/librarySection'
   let { children, data } = $props()
   // The release tag (vite.config.ts / deploy.sh); empty in tests and builds without tags.
   const appVersion = import.meta.env.VITE_APP_VERSION
+  // The Agent catalog / Pipelines tabs under the top bar, on the pages of either section (src/lib/librarySection.ts).
+  let pathname = $derived(page.url?.pathname ?? '')
+  let section = $derived(librarySection(pathname))
 </script>
 
 <div class="min-h-screen bg-white [container-type:inline-size]">
@@ -43,6 +49,9 @@
       </div>
     </nav>
   </header>
+  {#if section}
+    <LibraryTabs {section} {pathname} />
+  {/if}
   <main id="main-content" tabindex="-1" class="max-w-6xl mx-auto px-4 md:px-6 py-8 focus:outline-none">
     {@render children()}
   </main>
