@@ -76,7 +76,7 @@
   {@const toned = mode === 'result' ? toneColumns(b.rows, b.header.length) : b.header.map(() => false)}
   {@const headIssue = b.at ? issuesByLine.get(b.at.header) : undefined}
   <div
-    class="max-h-96 overflow-auto rounded border border-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+    class="max-h-96 overflow-auto rounded border border-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
     role="region"
     tabindex="0"
     aria-label={`${b.title ?? 'Table'}, ${b.rows.length} ${b.rows.length === 1 ? 'row' : 'rows'}`}
@@ -111,7 +111,7 @@
 
 {#snippet recordView(b: Extract<Block, { kind: 'table' }>)}
   <div
-    class="overflow-x-auto rounded border border-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+    class="overflow-x-auto rounded border border-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
     role="region"
     tabindex="0"
     aria-label={`${b.title ?? 'Record'}, ${b.rows.length} ${b.rows.length === 1 ? 'row' : 'rows'}`}
@@ -138,7 +138,7 @@
       type="button"
       aria-pressed={raw}
       onclick={() => (showRaw = !raw)}
-      class="rounded text-xs font-medium text-indigo-600 hover:underline focus-visible:ring-2 focus-visible:ring-indigo-600"
+      class="rounded text-xs font-medium text-brand-700 hover:underline focus-visible:ring-2 focus-visible:ring-brand-700"
     >
       {raw ? 'Show as tables' : 'Show raw text'}
     </button>
@@ -146,7 +146,7 @@
       <button
         type="button"
         onclick={downloadExcel}
-        class="rounded text-xs font-medium text-indigo-600 hover:underline focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="rounded text-xs font-medium text-brand-700 hover:underline focus-visible:ring-2 focus-visible:ring-brand-700"
       >
         Download {tableCount === 1 ? 'table' : 'tables'} as Excel (.xlsx)
       </button>
@@ -157,7 +157,7 @@
     <pre
       tabindex="0"
       aria-label={`${label}, raw text`}
-      class="max-h-96 overflow-auto rounded border border-gray-200 bg-gray-50 p-3 font-mono text-xs text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">{text}</pre>
+      class="max-h-96 overflow-auto rounded border border-gray-200 bg-gray-50 p-3 font-mono text-xs text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">{text}</pre>
   {:else}
     <div class="space-y-3 text-sm text-gray-900">
       {#each blocks as b, bi (bi)}
@@ -194,7 +194,7 @@
         {:else if b.kind === 'code'}
           <pre
             tabindex="0"
-            class="max-h-64 overflow-auto rounded border border-gray-200 bg-gray-50 p-2 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">{b.text}</pre>
+            class="max-h-64 overflow-auto rounded border border-gray-200 bg-gray-50 p-2 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">{b.text}</pre>
         {:else if b.kind === 'lines'}
           <p class="leading-relaxed">
             {#each b.lines as l, li}{#if li > 0}<br />{/if}{@render inline(l)}{/each}

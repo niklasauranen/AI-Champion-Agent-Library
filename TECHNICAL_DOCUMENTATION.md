@@ -431,6 +431,23 @@ Defined in `src/lib/flags.ts` (plain `process.env`, read at call time; truthy va
 
 Toggling `AGENT_KINDS` requires a re-ingest for the semantic search leg: embedding hashes include the kind text.
 
+### Colours and dark mode
+
+Components use colours by name only, never a fixed `[#hex]` class (`src/lib/brandTheme.test.ts`), so dark mode can
+swap them:
+
+- **Brand scale** `brand-50 … brand-900` (`@theme` in `src/app.css`, values in `BRAND_HEX`,
+  `src/lib/a11y/contrast.ts`): the AI Champion teal and navy. Links and focus rings are `brand-700`, primary buttons
+  `bg-brand-900` with `hover:bg-brand-700`, tinted panels `brand-50` with a `brand-200` border. Indigo and blue are not
+  used, so there is one accent colour.
+- **Top bar** `header`, `header-text`, `header-muted` and `accent` (`FIXED_HEX`): the navy bar, its peach and pale
+  text and the orange rule. They are the same in both themes.
+- **Dark mode** (`UI_DARK_MODE`): `DARK_SWAP` in `src/lib/a11y/contrastDark.ts` gives each named colour its dark value,
+  and `src/app.css` carries the same values in its two dark blocks (`darkTheme.css.test.ts`). The brand scale turns
+  around: links light teal, primary buttons pale with dark text, panels deep teal. Every colour pair is checked for
+  WCAG AA in both themes (`contrast.test.ts`, `contrast.dark.test.ts`). A new named colour needs a `DARK_SWAP` entry
+  (`darkTheme.css.test.ts` fails without one).
+
 Other environment variables: `TRYOUT_STORAGE_PATH` (default `./runtime/try-out-sessions`, legacy `/api/try-out` storage, read in `src/lib/server/try-out.ts`) and `MCPTEST_ALLOW_OPEN_EGRESS` (never honoured: `true` or `1` makes the runner config throw, `src/lib/server/mcptest/containerRun.ts`).
 
 Related non-flag switches: `MCP_TESTER_RUNTIME=container`, `SEARCH_EMBEDDINGS=off`, `PI_RUNNER_ENABLED=false`, `AUTH_ENABLED=false`.

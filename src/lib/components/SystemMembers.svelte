@@ -45,7 +45,7 @@
               <a
                 href="/agents/{m.slug}"
                 aria-label="View details: {m.name}"
-                class="font-semibold text-indigo-700 hover:underline focus-visible:ring-2 focus-visible:ring-indigo-600"
+                class="font-semibold text-brand-700 hover:underline focus-visible:ring-2 focus-visible:ring-brand-700"
                 >{m.name}</a
               >
             {:else}

@@ -143,7 +143,7 @@
   }
 </script>
 
-<section id="try-out" class="mt-8 rounded-xl border border-indigo-200 bg-indigo-50/40 p-6">
+<section id="try-out" class="mt-8 rounded-xl border border-brand-200 bg-brand-50/40 p-6">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <h2 class="text-xl font-semibold text-gray-900">Try out this agent</h2>
@@ -153,7 +153,7 @@
     </div>
     <button
       type="button"
-      class="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+      class="shrink-0 rounded-lg bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2"
       aria-expanded={isOpen}
       aria-controls="try-out-form"
       onclick={() => isOpen = !isOpen}
@@ -181,7 +181,7 @@
                 {#if field.type === 'textarea'}
                   <textarea
                     rows="4"
-                    class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-indigo-500 focus:ring-indigo-500"
+                    class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-brand-700 focus:ring-brand-700"
                     value={inputValues[field.key] ?? ''}
                     placeholder={field.placeholder ?? ''}
                     maxlength="20000"
@@ -191,7 +191,7 @@
                   ></textarea>
                 {:else if field.type === 'select'}
                   <select
-                    class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-indigo-500 focus:ring-indigo-500"
+                    class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-brand-700 focus:ring-brand-700"
                     value={inputValues[field.key] ?? ''}
                     required={field.required}
                     aria-label={field.label}
@@ -205,7 +205,7 @@
                 {:else if field.type === 'number'}
                   <input
                     type="number"
-                    class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-indigo-500 focus:ring-indigo-500"
+                    class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-brand-700 focus:ring-brand-700"
                     value={inputValues[field.key] ?? ''}
                     placeholder={field.placeholder ?? ''}
                     min={field.min ?? undefined}
@@ -218,7 +218,7 @@
                 {:else}
                   <input
                     type="text"
-                    class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-indigo-500 focus:ring-indigo-500"
+                    class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-brand-700 focus:ring-brand-700"
                     value={inputValues[field.key] ?? ''}
                     placeholder={field.placeholder ?? ''}
                     maxlength="20000"
@@ -240,7 +240,7 @@
           Additional instructions
           <textarea
             rows="3"
-            class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-indigo-500 focus:ring-indigo-500"
+            class="mt-1 block w-full rounded-lg border border-gray-500 bg-white px-3 py-2 font-normal focus:border-brand-700 focus:ring-brand-700"
             bind:value={additionalInstructions}
             maxlength="20000"
             placeholder="Optional context or instructions not covered above"
@@ -273,7 +273,7 @@
       </details>
 
       <div class="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={isSubmitting} class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">
+        <button type="submit" disabled={isSubmitting} class="rounded-lg bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">
           {isSubmitting ? 'Processing…' : 'Run placeholder'}
         </button>
         <label class="cursor-pointer rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">

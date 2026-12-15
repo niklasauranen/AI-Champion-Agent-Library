@@ -27,7 +27,7 @@
   <p class="mt-6">
     <a
       href="/catalog"
-      class="inline-flex items-center min-h-[44px] rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+      class="inline-flex items-center min-h-[44px] rounded-lg bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2"
     >
       Back to the catalog
     </a>

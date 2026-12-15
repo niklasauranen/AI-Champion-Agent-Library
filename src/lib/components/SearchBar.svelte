@@ -59,13 +59,13 @@
       placeholder="Search agents"
       autocomplete="off"
       maxlength="200"
-      class="min-h-[44px] w-full rounded border border-gray-500 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:ring-2 focus-visible:ring-indigo-600"
+      class="min-h-[44px] w-full rounded border border-gray-500 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:ring-2 focus-visible:ring-brand-700"
     />
     {#if text}
       <button
         type="button"
         onclick={clear}
-        class="px-3 py-2 rounded border border-gray-500 text-sm min-h-[44px] hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="px-3 py-2 rounded border border-gray-500 text-sm min-h-[44px] hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-700"
       >
         Clear search
       </button>

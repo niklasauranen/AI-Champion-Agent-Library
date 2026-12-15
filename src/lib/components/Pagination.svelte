@@ -30,7 +30,7 @@
       aria-label="Previous page"
       onclick={() => navigate(currentPage - 1)}
       disabled={currentPage <= 1}
-      class="px-3 py-2 rounded border border-gray-500 text-sm min-h-[44px] disabled:opacity-40 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-indigo-600"
+      class="px-3 py-2 rounded border border-gray-500 text-sm min-h-[44px] disabled:opacity-40 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-700"
     >
       Previous
     </button>
@@ -41,7 +41,7 @@
       aria-label="Next page"
       onclick={() => navigate(currentPage + 1)}
       disabled={currentPage >= totalPages}
-      class="px-3 py-2 rounded border border-gray-500 text-sm min-h-[44px] disabled:opacity-40 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-indigo-600"
+      class="px-3 py-2 rounded border border-gray-500 text-sm min-h-[44px] disabled:opacity-40 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-700"
     >
       Next
     </button>

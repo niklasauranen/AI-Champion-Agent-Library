@@ -160,7 +160,7 @@
       <div class="mb-4 flex flex-wrap items-center gap-4">
         <button
           type="submit"
-          class="rounded-lg bg-indigo-600 px-4 py-2 min-h-[44px] text-sm font-medium text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+          class="rounded-lg bg-brand-900 px-4 py-2 min-h-[44px] text-sm font-medium text-white hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2"
         >
           Compare selected
         </button>

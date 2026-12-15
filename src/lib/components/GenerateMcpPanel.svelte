@@ -117,7 +117,7 @@
       <select
         id={adapterId}
         bind:value={adapter}
-        class="min-h-[44px] rounded border border-gray-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="min-h-[44px] rounded border border-gray-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
       >
         <option value="">Auto-detect</option>
         {#each adapters as a (a.id)}
@@ -136,7 +136,7 @@
         spellcheck="false"
         autocomplete="off"
         aria-describedby={noticeId}
-        class="rounded border border-gray-300 px-3 py-2 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="rounded border border-gray-300 px-3 py-2 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
       ></textarea>
     </div>
 
@@ -145,14 +145,14 @@
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        class="min-h-[44px] rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:opacity-60"
+        class="min-h-[44px] rounded bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 disabled:opacity-60"
       >
         Generate
       </button>
       <button
         type="button"
         onclick={() => onclose?.()}
-        class="min-h-[44px] rounded border border-gray-300 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="min-h-[44px] rounded border border-gray-300 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
       >
         Close
       </button>

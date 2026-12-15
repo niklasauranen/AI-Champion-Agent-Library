@@ -98,10 +98,32 @@ export const OKLCH: Record<string, string> = {
   'blue-800': 'oklch(42.4% 0.199 265.638)',
 }
 
+/**
+ * The AI Champion brand colours (src/app.css `@theme`): a teal-navy scale for links, buttons and tinted panels, swapped
+ * like the Tailwind tokens in dark mode (contrastDark.ts).
+ */
+export const BRAND_HEX: Record<string, string> = {
+  'brand-50': '#edf5f7',
+  'brand-200': '#c9dce4',
+  'brand-300': '#8cb4c2',
+  'brand-700': '#246078',
+  'brand-900': '#043b54',
+}
+
+/** Brand colours that look the same in both themes: the navy top bar, its text and the orange accent rule. */
+export const FIXED_HEX: Record<string, string> = {
+  header: '#043b54',
+  'header-text': '#fce5d7',
+  'header-muted': '#d5e4e9',
+  accent: '#e49338',
+}
+
 /** Tailwind token name -> sRGB hex. */
 export const TOKENS: Record<string, string> = {
   white: '#ffffff',
   ...Object.fromEntries(Object.entries(OKLCH).map(([k, v]) => [k, oklchToHex(v)])),
+  ...BRAND_HEX,
+  ...FIXED_HEX,
 }
 
 export interface ContrastPair {
@@ -136,15 +158,18 @@ export const PAIRS: ContrastPair[] = [
   { name: 'badge green-800 on green-100', fg: 'green-800', bg: 'green-100', minRatio: T, where: 'maturity badge' },
   { name: 'badge yellow-800 on yellow-100', fg: 'yellow-800', bg: 'yellow-100', minRatio: T, where: 'maturity badge' },
   { name: 'badge indigo-700 on indigo-50', fg: 'indigo-700', bg: 'indigo-50', minRatio: T, where: 'CustomizationPanel badge' },
-  // Links and buttons
-  { name: 'link indigo-600 on white', fg: 'indigo-600', bg: 'white', minRatio: T, where: 'category, links, Customize trigger' },
-  { name: 'link indigo-600 on indigo-50 (hover)', fg: 'indigo-600', bg: 'indigo-50', minRatio: T, where: 'Customize trigger hover' },
-  { name: 'link blue-700 on white', fg: 'blue-700', bg: 'white', minRatio: T, where: 'layout header link, login' },
-  { name: 'link hover indigo-700 on white', fg: 'indigo-700', bg: 'white', minRatio: T, where: 'AgentCard link hover' },
-  { name: 'button white on indigo-600', fg: 'white', bg: 'indigo-600', minRatio: T, where: 'primary buttons' },
-  { name: 'button white on indigo-700 (hover)', fg: 'white', bg: 'indigo-700', minRatio: T, where: 'primary button hover' },
-  { name: 'button white on blue-700', fg: 'white', bg: 'blue-700', minRatio: T, where: 'login buttons' },
-  { name: 'button white on blue-800 (hover)', fg: 'white', bg: 'blue-800', minRatio: T, where: 'login button hover' },
+  // Links and buttons (the brand scale; indigo and blue are no longer used by components)
+  { name: 'link brand-700 on white', fg: 'brand-700', bg: 'white', minRatio: T, where: 'links, category, secondary buttons' },
+  { name: 'link brand-700 on gray-50', fg: 'brand-700', bg: 'gray-50', minRatio: T, where: 'links in grey panels' },
+  { name: 'link brand-700 on brand-50 (hover, badge)', fg: 'brand-700', bg: 'brand-50', minRatio: T, where: 'secondary button hover, Customizable badge' },
+  { name: 'title brand-900 on white', fg: 'brand-900', bg: 'white', minRatio: T, where: 'card titles, spec keys' },
+  { name: 'button white on brand-900', fg: 'white', bg: 'brand-900', minRatio: T, where: 'primary buttons, Try out' },
+  { name: 'button white on brand-700 (hover)', fg: 'white', bg: 'brand-700', minRatio: T, where: 'primary button hover' },
+  { name: 'text gray-900 on brand-50', fg: 'gray-900', bg: 'brand-50', minRatio: T, where: 'hand-over notice' },
+  // The top bar (fixed colours, the same in both themes)
+  { name: 'header-text on header', fg: 'header-text', bg: 'header', minRatio: T, where: 'title, Admin, Sign out, theme toggle' },
+  { name: 'header-muted on header', fg: 'header-muted', bg: 'header', minRatio: T, where: 'version, signed-in email' },
+  { name: 'header on header-text (pressed toggle)', fg: 'header', bg: 'header-text', minRatio: T, where: 'ThemeToggle pressed button' },
   // Alerts
   { name: 'error red-800 on red-50', fg: 'red-800', bg: 'red-50', minRatio: T, where: 'login error' },
   { name: 'error red-700 on white', fg: 'red-700', bg: 'white', minRatio: T, where: 'TryItOutPanel errors' },
@@ -154,8 +179,8 @@ export const PAIRS: ContrastPair[] = [
   { name: 'warning amber-900 on amber-50', fg: 'amber-900', bg: 'amber-50', minRatio: T, where: 'degraded search notice' },
   { name: 'warning yellow-900 on yellow-50', fg: 'yellow-900', bg: 'yellow-50', minRatio: T, where: 'TryOutPanel notice' },
   // Non-text (1.4.11): control boundaries and focus indicators
-  { name: 'focus ring indigo-600 on white', fg: 'indigo-600', bg: 'white', minRatio: U, where: 'focus-visible ring' },
-  { name: 'focus ring indigo-500 on white', fg: 'indigo-500', bg: 'white', minRatio: U, where: 'focus ring variant' },
+  { name: 'focus ring brand-700 on white', fg: 'brand-700', bg: 'white', minRatio: U, where: 'focus-visible ring and outline' },
+  { name: 'focus ring brand-700 on gray-50', fg: 'brand-700', bg: 'gray-50', minRatio: U, where: 'focus ring in grey panels' },
+  { name: 'header focus header-text on header', fg: 'header-text', bg: 'header', minRatio: U, where: 'focus outline in the top bar' },
   { name: 'input border gray-500 on white', fg: 'gray-500', bg: 'white', minRatio: U, where: 'search input, selects, pagination, login, try-it-out inputs' },
-  { name: 'login focus ring blue-700 on white', fg: 'blue-700', bg: 'white', minRatio: U, where: 'login input focus ring' },
 ]

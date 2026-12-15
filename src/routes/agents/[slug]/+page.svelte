@@ -44,7 +44,7 @@
 <div class="relative mb-4 flex items-center sm:-mt-8 sm:min-h-20">
   <a
     href="/catalog"
-    class="relative z-10 rounded text-sm font-medium text-[#246078] hover:underline"
+    class="relative z-10 rounded text-sm font-medium text-brand-700 hover:underline"
   >
     <span aria-hidden="true">&larr;</span> Back to catalog
   </a>
@@ -78,7 +78,7 @@
       {/if}
 
       {#if agent.category}
-        <p class="text-xs text-[#246078] font-medium mb-3">{agent.category}</p>
+        <p class="text-xs text-brand-700 font-medium mb-3">{agent.category}</p>
       {/if}
 
       <p class="text-gray-600 mb-4">{agent.summary}</p>
@@ -97,7 +97,7 @@
             href={githubHref}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 text-sm font-medium text-[#246078] hover:underline"
+            class="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline"
           >
             {agent.linkLabel ?? 'View on GitHub'}<span aria-hidden="true"> &rarr;</span><span class="sr-only"> (opens in new tab)</span>
           </a>
@@ -108,7 +108,7 @@
             href={`/agents/${agent.slug}/skill.zip`}
             download
             data-sveltekit-reload
-            class="inline-flex items-center gap-2 text-sm font-medium text-[#246078] hover:underline"
+            class="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline"
           >
             Download skill (.zip)
           </a>
@@ -116,7 +116,7 @@
             href={`/agents/${agent.slug}/agent-card.json`}
             download
             data-sveltekit-reload
-            class="inline-flex items-center gap-2 text-sm font-medium text-[#246078] hover:underline"
+            class="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline"
           >
             Download A2A agent card (template, .json)
           </a>
@@ -127,7 +127,7 @@
             href={agent.tryItOutUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 text-sm font-medium text-[#246078] hover:underline"
+            class="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline"
           >
             Try it out<span aria-hidden="true"> &rarr;</span><span class="sr-only"> (opens in new tab)</span>
           </a>
@@ -142,7 +142,7 @@
       {#if data.pipelines}
         {#each data.pipelines as pl (pl.slug)}
           <p class="mt-4 text-sm text-gray-700">
-            Step {pl.step} of the pipeline <a href={`/pipelines/${pl.slug}`} class="font-medium text-[#246078] hover:underline">{pl.title}</a>
+            Step {pl.step} of the pipeline <a href={`/pipelines/${pl.slug}`} class="font-medium text-brand-700 hover:underline">{pl.title}</a>
           </p>
         {/each}
       {/if}
@@ -154,7 +154,7 @@
             onclick={() => (tryItOutOpen = !tryItOutOpen)}
             aria-expanded={tryItOutOpen}
             aria-controls="try-it-out-panel"
-            class="inline-flex items-center gap-2 rounded text-sm font-medium text-[#246078] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            class="inline-flex items-center gap-2 rounded text-sm font-medium text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
           >
             Try it out
             <span

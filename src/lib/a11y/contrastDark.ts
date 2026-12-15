@@ -7,7 +7,7 @@
  * DARK_SWAP is the single source of truth; app.css must carry the exact oklch values it produces
  * (darkTheme.css.test.ts) and every light pair is re-checked through the swap (contrast.dark.test.ts).
  */
-import { OKLCH, PAIRS, TOKENS, contrastRatio, oklchToHex, type ContrastPair } from './contrast'
+import { BRAND_HEX, OKLCH, PAIRS, TOKENS, contrastRatio, oklchToHex, type ContrastPair } from './contrast'
 
 /** Extra Tailwind v4 default-theme values needed only by the dark mapping or the extra pairs. */
 const EXTRA_OKLCH: Record<string, string> = {
@@ -39,6 +39,15 @@ const EXTRA_OKLCH: Record<string, string> = {
   'emerald-900': 'oklch(37.8% 0.077 168.94)',
 }
 
+/**
+ * Dark-only brand shades (hex, like the brand scale in contrast.ts; written to app.css in oklch): a deep teal panel and its border. Not declared in
+ * the light `@theme`; they appear in app.css only as the dark values of brand-50 and brand-200.
+ */
+const BRAND_DARK_EXTRA: Record<string, string> = {
+  'brand-800': '#1e4a5c',
+  'brand-950': '#0a2634',
+}
+
 /** Light token -> the token whose value it takes in dark mode. */
 export const DARK_SWAP: Record<string, string> = {
   white: 'gray-950',
@@ -57,15 +66,42 @@ export const DARK_SWAP: Record<string, string> = {
   'red-800': 'red-200', 'red-900': 'red-100',
   'blue-500': 'blue-400', 'blue-700': 'blue-300', 'blue-800': 'blue-200',
   'emerald-900': 'emerald-100',
+  // The brand scale: links and rings turn light teal, primary buttons pale with dark text (white -> gray-950), tinted
+  // panels deep teal. The top bar's colours (FIXED_HEX) are not swapped.
+  'brand-50': 'brand-950', 'brand-200': 'brand-800', 'brand-300': 'brand-700', 'brand-700': 'brand-300',
+  'brand-900': 'brand-200',
 }
 
 /** Every Tailwind default-theme oklch value this module knows (light palette + extras). */
 export const ALL_OKLCH: Record<string, string> = { ...OKLCH, ...EXTRA_OKLCH }
 
+/** sRGB hex -> "oklch(L% C H)", precise enough that oklchToHex gives the same hex back (brandTheme.test.ts). */
+export function hexToOklch(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  const C = Math.hypot(A, B)
+  const H = ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360
+  const n = (v: number, d: number) => String(Number(v.toFixed(d)))
+  return `oklch(${n(L * 100, 3)}% ${n(C, 4)} ${n(H, 3)})`
+}
+
+/** The brand shades a dark swap can take (the light scale and the dark-only extras), in oklch like the others. */
+const ALL_BRAND: Record<string, string> = Object.fromEntries(
+  Object.entries({ ...BRAND_HEX, ...BRAND_DARK_EXTRA }).map(([k, v]) => [k, hexToOklch(v)]),
+)
+
 /** Variable name (without --color-) -> oklch value it has in dark mode. */
 export const DARK_OKLCH: Record<string, string> = Object.fromEntries(
   Object.entries(DARK_SWAP).map(([light, src]) => {
-    const v = src === 'white' ? 'oklch(100% 0 0)' : ALL_OKLCH[src]
+    const v = src === 'white' ? 'oklch(100% 0 0)' : (ALL_OKLCH[src] ?? ALL_BRAND[src])
     if (!v) throw new Error(`DARK_SWAP source token missing: ${src}`)
     return [light, v]
   }),
@@ -75,6 +111,7 @@ export const DARK_OKLCH: Record<string, string> = Object.fromEntries(
 export const DARK_TOKENS: Record<string, string> = {
   ...TOKENS,
   ...Object.fromEntries(Object.entries(ALL_OKLCH).map(([k, v]) => [k, oklchToHex(v)])),
+  ...BRAND_DARK_EXTRA,
   ...Object.fromEntries(Object.entries(DARK_OKLCH).map(([k, v]) => [k, oklchToHex(v)])),
 }
 
@@ -83,9 +120,7 @@ const U = 3.0
 
 /** Pairs added for the themed surfaces (header, toggle, spec viewer, panels). */
 const EXTRA_PAIRS: ContrastPair[] = [
-  { name: 'toggle gray-900 on gray-100', fg: 'gray-900', bg: 'gray-100', minRatio: T, where: 'ThemeToggle idle button in header' },
-  { name: 'toggle white on indigo-600 (pressed)', fg: 'white', bg: 'indigo-600', minRatio: T, where: 'ThemeToggle pressed button' },
-  { name: 'header link blue-700 on gray-100', fg: 'blue-700', bg: 'gray-100', minRatio: T, where: 'Sign out in header' },
+  { name: 'link brand-700 on gray-100', fg: 'brand-700', bg: 'gray-100', minRatio: T, where: 'links on grey table headers and tags' },
   { name: 'spec slate-900 on slate-50', fg: 'slate-900', bg: 'slate-50', minRatio: T, where: 'SpecViewer code' },
   { name: 'spec indigo-800 on slate-50', fg: 'indigo-800', bg: 'slate-50', minRatio: T, where: 'SpecViewer keys' },
   { name: 'spec emerald-900 on slate-50', fg: 'emerald-900', bg: 'slate-50', minRatio: T, where: 'SpecViewer strings' },

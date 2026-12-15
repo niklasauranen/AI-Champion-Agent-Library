@@ -17,15 +17,17 @@
   }
 </script>
 
-<div role="group" aria-label="Colour theme" class="inline-flex overflow-hidden rounded border border-gray-500" data-testid="theme-toggle">
+<!-- Sits in the navy top bar, whose colours are the same in both themes: outlined in the bar's text colour, the chosen
+     theme filled with it. -->
+<div role="group" aria-label="Colour theme" class="inline-flex overflow-hidden rounded border border-header-muted" data-testid="theme-toggle">
   {#each THEMES as t (t)}
     <button
       type="button"
       aria-pressed={current === t}
       onclick={() => choose(t)}
-      class="min-h-[44px] min-w-[44px] px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-indigo-600 {current === t
-        ? 'bg-indigo-600 text-white'
-        : 'bg-gray-100 text-gray-900 hover:bg-gray-200'}"
+      class="min-h-[44px] min-w-[44px] px-3 text-sm font-medium focus-visible:outline-offset-[-4px] {current === t
+        ? 'bg-header-text text-header focus-visible:outline-header'
+        : 'bg-header text-header-text hover:underline'}"
     >
       {labels[t]}
     </button>

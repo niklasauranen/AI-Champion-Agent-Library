@@ -13,7 +13,7 @@
 
 <h1 class="text-3xl font-semibold text-gray-900 mb-2">Compare agents</h1>
 <p class="text-sm text-gray-700 mb-6">
-  <a href="/catalog" class="font-medium text-indigo-700 underline">Back to the catalog</a>
+  <a href="/catalog" class="font-medium text-brand-700 underline">Back to the catalog</a>
   to choose up to {data.max} agents.
 </p>
 
@@ -38,7 +38,7 @@
   <div class="py-10 text-center">
     <h2 class="text-lg font-semibold text-gray-900 mb-2">Pick at least two agents to compare</h2>
     <p class="text-sm text-gray-600">
-      Tick "Compare" on two or three agents in the <a href="/catalog" class="text-indigo-700 underline">catalog</a>, then choose "Compare selected".
+      Tick "Compare" on two or three agents in the <a href="/catalog" class="text-brand-700 underline">catalog</a>, then choose "Compare selected".
     </p>
   </div>
 {:else}
@@ -58,7 +58,7 @@
           <th scope="col" class="w-40 border-b border-gray-300 px-3 py-2 font-semibold text-gray-900">Attribute</th>
           {#each data.agents as a (a.slug)}
             <th scope="col" class="border-b border-gray-300 px-3 py-2 align-top font-semibold text-gray-900">
-              <a href="/agents/{a.slug}" class="text-indigo-700 underline">{a.title}</a>
+              <a href="/agents/{a.slug}" class="text-brand-700 underline">{a.title}</a>
               {#if data.kindsOn && a.kind && a.kind !== 'agent'}
                 <span class="mt-1 block"><KindBadge kind={a.kind} framework={a.framework} /></span>
               {/if}
@@ -78,7 +78,7 @@
             {#each row.cells as cell, i (i)}
               <td class="border-b border-gray-200 px-3 py-2 align-top text-gray-800 break-words">
                 {#if cell.href}
-                  <a href={cell.href} target="_blank" rel="noopener noreferrer" class="text-indigo-700 underline">{cell.text}<span class="sr-only"> (opens in new tab)</span></a>
+                  <a href={cell.href} target="_blank" rel="noopener noreferrer" class="text-brand-700 underline">{cell.text}<span class="sr-only"> (opens in new tab)</span></a>
                 {:else}
                   {cell.text}
                 {/if}

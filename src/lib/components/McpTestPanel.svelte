@@ -151,7 +151,7 @@
       <select
         id={subjectId}
         bind:value={subject}
-        class="min-h-[44px] rounded border border-gray-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="min-h-[44px] rounded border border-gray-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
       >
         {#each subjects as s (s.id)}
           <option value={s.id} disabled={!s.runnable}>{s.label}{s.runnable ? '' : ' (not available here)'}</option>
@@ -179,7 +179,7 @@
         max={MAX_RERUNS}
         step="1"
         bind:value={reruns}
-        class="min-h-[44px] w-24 rounded border border-gray-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="min-h-[44px] w-24 rounded border border-gray-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
       />
     </div>
 
@@ -188,7 +188,7 @@
         type="submit"
         disabled={pending || !selected?.runnable}
         aria-busy={pending}
-        class="min-h-[44px] rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:opacity-60"
+        class="min-h-[44px] rounded bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 disabled:opacity-60"
       >
         Run
       </button>
@@ -200,7 +200,7 @@
 
   {#if phase === 'done' && report}
     <div class="mt-4">
-      <h3 id={resultsHeadingId} tabindex="-1" bind:this={resultsEl} class="text-base font-semibold text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+      <h3 id={resultsHeadingId} tabindex="-1" bind:this={resultsEl} class="text-base font-semibold text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700">
         Results
       </h3>
       <p class="mt-1 text-sm text-gray-900">
@@ -252,7 +252,7 @@
         <a
           href={`${ROUTE_PATH}/${runId}/report`}
           download="mcptest-report.json"
-          class="inline-flex min-h-[44px] items-center rounded border border-indigo-600 px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+          class="inline-flex min-h-[44px] items-center rounded border border-brand-700 px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
         >Download report.json</a>
       </p>
     </div>

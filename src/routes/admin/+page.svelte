@@ -42,10 +42,10 @@
       id="emails"
       name="emails"
       rows="4"
-      class="block w-full rounded-md border border-gray-500 px-3 py-2 shadow-sm focus-visible:border-blue-700 focus-visible:ring-2 focus-visible:ring-blue-700"
+      class="block w-full rounded-md border border-gray-500 px-3 py-2 shadow-sm focus-visible:border-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700"
       value={form?.action === 'add' ? (form.emails ?? '') : ''}
     ></textarea>
-    <button type="submit" class="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">Add</button>
+    <button type="submit" class="rounded-md bg-brand-900 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Add</button>
   </form>
 
   {#if addResult}

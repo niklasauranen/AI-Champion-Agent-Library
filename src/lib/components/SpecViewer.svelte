@@ -14,7 +14,7 @@
       onclick={() => (open = !open)}
       aria-expanded={open}
       aria-controls="spec-viewer-region"
-      class="flex w-full items-center justify-between rounded-lg px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+      class="flex w-full items-center justify-between rounded-lg px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
     >
       Raw spec
       <span aria-hidden="true">{open ? '↑' : '↓'}</span>
@@ -28,8 +28,8 @@
       <pre
         tabindex="0"
         aria-label="AgentSpec YAML"
-        class="max-h-96 overflow-auto rounded bg-slate-50 p-3 text-xs leading-relaxed text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
-      ><code>{#each lines as toks, i (i)}{#each toks as t, j (j)}{#if t.kind === 'key'}<span class="text-indigo-800">{t.text}</span>{:else if t.kind === 'string'}<span class="text-emerald-900">{t.text}</span>{:else if t.kind === 'number' || t.kind === 'bool' || t.kind === 'null'}<span class="text-amber-900">{t.text}</span>{:else if t.kind === 'comment'}<span class="text-slate-700 italic">{t.text}</span>{:else}{t.text}{/if}{/each}{'\n'}{/each}</code></pre>
+        class="max-h-96 overflow-auto rounded bg-slate-50 p-3 text-xs leading-relaxed text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+      ><code>{#each lines as toks, i (i)}{#each toks as t, j (j)}{#if t.kind === 'key'}<span class="text-brand-900">{t.text}</span>{:else if t.kind === 'string'}<span class="text-emerald-900">{t.text}</span>{:else if t.kind === 'number' || t.kind === 'bool' || t.kind === 'null'}<span class="text-amber-900">{t.text}</span>{:else if t.kind === 'comment'}<span class="text-slate-700 italic">{t.text}</span>{:else}{t.text}{/if}{/each}{'\n'}{/each}</code></pre>
     {/if}
   </div>
 </section>

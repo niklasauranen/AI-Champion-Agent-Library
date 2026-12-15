@@ -18,7 +18,7 @@
 </script>
 
 <details class="mt-8 border-t border-gray-200">
-  <summary class="cursor-pointer rounded font-semibold text-gray-700 py-3 select-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+  <summary class="cursor-pointer rounded font-semibold text-gray-700 py-3 select-none focus-visible:ring-2 focus-visible:ring-brand-700">
     Technical Specification
   </summary>
   <div class="pt-4 pb-6 space-y-3 text-sm text-gray-600">

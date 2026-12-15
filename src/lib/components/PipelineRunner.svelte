@@ -273,7 +273,7 @@
         rows={Math.max(3, (v[f.id] ?? '').split('\n').length + 1)}
         {disabled}
         placeholder={f.placeholder}
-        class="mt-1 w-full rounded border border-gray-500 bg-white px-3 py-2 font-mono text-xs text-gray-900 focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="mt-1 w-full rounded border border-gray-500 bg-white px-3 py-2 font-mono text-xs text-gray-900 focus-visible:ring-2 focus-visible:ring-brand-700"
         value={v[f.id] ?? ''}
         oninput={(e) => set(f.id, e.currentTarget.value)}
       ></textarea>
@@ -288,7 +288,7 @@
   <section class="rounded-xl border border-gray-200 bg-white p-5" aria-labelledby={`step-${i}-heading`}>
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h2 id={`step-${i}-heading`} class="font-semibold text-gray-900">
-        {i + 1}. <a href={`/agents/${s.slug}`} class="text-indigo-600 hover:underline">{s.title}</a>
+        {i + 1}. <a href={`/agents/${s.slug}`} class="text-brand-700 hover:underline">{s.title}</a>
         <span class="ml-1 text-sm font-normal text-gray-600">({s.label})</span>
       </h2>
       <p class="text-sm text-gray-700" data-testid={`step-${i}-status`}>{STATUS_TEXT[r.status]}</p>
@@ -318,14 +318,14 @@
         <button
           type="button"
           onclick={() => saveBytes(sh.name, sh.bytes, XLSX_MIME)}
-          class="mt-3 mr-2 inline-flex min-h-[44px] items-center rounded border border-indigo-600 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-600"
+          class="mt-3 mr-2 inline-flex min-h-[44px] items-center rounded border border-brand-700 bg-white px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-700"
         >
           Download {sh.name}
         </button>
       {/each}
       {#each r.files.texts as f, fi (f.name)}
         <details class="mt-3" open={fi === 0}>
-          <summary class="cursor-pointer text-sm font-medium text-indigo-600">{f.name}</summary>
+          <summary class="cursor-pointer text-sm font-medium text-brand-700">{f.name}</summary>
           <ResultView text={f.text} label={`Step ${i + 1} file ${f.name}`} />
         </details>
       {/each}
@@ -346,7 +346,7 @@
       {/each}
       {#each gateBuilt.views ?? [] as view (view.label)}
         <details class="mt-2" use:openAtFirst={view.open}>
-          <summary class="cursor-pointer text-sm font-medium text-indigo-600">{view.label}</summary>
+          <summary class="cursor-pointer text-sm font-medium text-brand-700">{view.label}</summary>
           <ResultView text={view.text} mode="input" label={view.label.replace(/^View /, '')} />
         </details>
       {/each}
@@ -357,7 +357,7 @@
         <button
           type="button"
           onclick={approve}
-          class="mt-3 inline-flex min-h-[44px] items-center rounded bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600"
+          class="mt-3 inline-flex min-h-[44px] items-center rounded bg-brand-900 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700"
         >
           Approve and continue <span aria-hidden="true" class="ml-1">→</span>
         </button>
@@ -368,7 +368,7 @@
     <section class="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-800" aria-labelledby={`gate-${g}-heading`}>
       <h2 id={`gate-${g}-heading`} class="font-semibold text-gray-900">{h.title}</h2>
       <details class="mt-2">
-        <summary class="cursor-pointer text-sm font-medium text-indigo-600">View the {p.steps[g + 1].title} input the tool handed over</summary>
+        <summary class="cursor-pointer text-sm font-medium text-brand-700">View the {p.steps[g + 1].title} input the tool handed over</summary>
         <ResultView text={b.text} mode="input" label={`${p.steps[g + 1].title} input handed over`} />
       </details>
     </section>
@@ -402,10 +402,10 @@
         id="pipeline-file"
         type="file"
         onchange={pickFile}
-        class="mt-1 block w-full rounded border border-gray-500 bg-white px-3 py-2 text-sm text-gray-600 focus-visible:ring-2 focus-visible:ring-indigo-600"
+        class="mt-1 block w-full rounded border border-gray-500 bg-white px-3 py-2 text-sm text-gray-600 focus-visible:ring-2 focus-visible:ring-brand-700"
       />
       <details class="mt-2">
-        <summary class="cursor-pointer text-sm font-medium text-indigo-600">View the data ({data.name})</summary>
+        <summary class="cursor-pointer text-sm font-medium text-brand-700">View the data ({data.name})</summary>
         <ResultView text={data.text} mode="input" label="Pipeline input data" />
       </details>
     </fieldset>
@@ -415,7 +415,7 @@
       id="pipeline-task"
       rows="7"
       disabled={phase !== 'input'}
-      class="mt-1 w-full rounded border border-gray-500 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:ring-2 focus-visible:ring-indigo-600"
+      class="mt-1 w-full rounded border border-gray-500 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:ring-2 focus-visible:ring-brand-700"
       value={task}
       oninput={(e) => (task = e.currentTarget.value)}
     ></textarea>
@@ -427,7 +427,7 @@
 
     {#each p.files as f (f.name)}
       <details class="mt-4">
-        <summary class="cursor-pointer text-sm font-medium text-indigo-600">View {f.label}</summary>
+        <summary class="cursor-pointer text-sm font-medium text-brand-700">View {f.label}</summary>
         <ResultView text={f.text} mode="input" label={`Pipeline file ${f.name}`} />
       </details>
     {/each}
@@ -437,7 +437,7 @@
         type="button"
         onclick={start}
         disabled={phase !== 'input' || !allRunnable || (task.trim() === '' && !skipsFirst)}
-        class="inline-flex min-h-[44px] items-center rounded bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+        class="inline-flex min-h-[44px] items-center rounded bg-brand-900 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-700 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
       >
         Run the pipeline
       </button>
@@ -446,7 +446,7 @@
           type="button"
           onclick={startOver}
           disabled={phase === 'running'}
-          class="inline-flex min-h-[44px] items-center rounded border border-gray-500 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:cursor-not-allowed disabled:text-gray-400"
+          class="inline-flex min-h-[44px] items-center rounded border border-gray-500 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-700 disabled:cursor-not-allowed disabled:text-gray-400"
         >
           Start over
         </button>

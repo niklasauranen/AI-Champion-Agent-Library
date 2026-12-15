@@ -17,7 +17,7 @@
             href={t.href}
             aria-current={active ? (pathname === t.href ? 'page' : 'true') : undefined}
             data-testid={`library-tab-${t.id}`}
-            class={`inline-flex min-h-[44px] items-center border-b-[3px] px-1 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-indigo-600 ${active ? 'border-[#E49338] text-gray-900' : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}
+            class={`inline-flex min-h-[44px] items-center border-b-[3px] px-1 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-brand-700 ${active ? 'border-accent text-gray-900' : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}
           >
             {t.label}
           </a>

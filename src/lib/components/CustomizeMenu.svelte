@@ -122,7 +122,7 @@
     aria-haspopup="menu"
     aria-expanded={open}
     aria-controls={menuId}
-    class="inline-flex min-h-[44px] items-center gap-2 rounded border border-indigo-600 px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+    class="inline-flex min-h-[44px] items-center gap-2 rounded border border-brand-700 px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
   >
     Customize
     <span aria-hidden="true">&darr;</span>
@@ -143,7 +143,7 @@
             role="menuitem"
             href={item.href}
             bind:this={itemEls[i]}
-            class="flex w-full flex-col items-start gap-1 rounded px-3 py-2 text-left text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            class="flex w-full flex-col items-start gap-1 rounded px-3 py-2 text-left text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
           >
             <span class="text-sm font-medium">{item.label}</span>
             <span class="text-xs text-gray-600">{item.description}</span>
@@ -154,7 +154,7 @@
             role="menuitem"
             bind:this={itemEls[i]}
             onclick={() => activate(item)}
-            class="flex w-full flex-col items-start gap-1 rounded px-3 py-2 text-left text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            class="flex w-full flex-col items-start gap-1 rounded px-3 py-2 text-left text-gray-900 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
           >
             <span class="text-sm font-medium">{item.label}</span>
             <span class="text-xs text-gray-600">{item.description}</span>
@@ -166,7 +166,7 @@
           aria-disabled="true"
           bind:this={itemEls[i]}
           onclick={() => activate(item)}
-          class="flex w-full cursor-not-allowed flex-col items-start gap-1 rounded px-3 py-2 text-left text-gray-500 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+          class="flex w-full cursor-not-allowed flex-col items-start gap-1 rounded px-3 py-2 text-left text-gray-500 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
         >
           <span class="flex w-full items-center justify-between gap-2">
             <span class="text-sm font-medium">{item.label}</span>

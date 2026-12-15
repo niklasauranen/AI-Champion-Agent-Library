@@ -95,7 +95,7 @@
     <button
       type="button"
       onclick={clear}
-      class="rounded text-sm text-indigo-600 hover:underline min-h-[44px] px-2 focus-visible:ring-2 focus-visible:ring-indigo-600"
+      class="rounded text-sm text-brand-700 hover:underline min-h-[44px] px-2 focus-visible:ring-2 focus-visible:ring-brand-700"
     >
       Clear filters
     </button>

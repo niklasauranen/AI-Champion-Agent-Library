@@ -17,9 +17,9 @@
         <li>
           <a
             href="/agents/{a.slug}"
-            class="block h-full rounded-lg border border-gray-200 p-3 hover:border-[#8CB4C2] hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-[#246078]"
+            class="block h-full rounded-lg border border-gray-200 p-3 hover:border-brand-300 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-700"
           >
-            <span class="block text-sm font-medium text-[#043B54]">{a.title}</span>
+            <span class="block text-sm font-medium text-brand-900">{a.title}</span>
             {#if a.category}
               <span class="block text-xs text-gray-500">{a.category}</span>
             {/if}

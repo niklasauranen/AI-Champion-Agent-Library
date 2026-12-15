@@ -28,7 +28,7 @@
     <ul class="space-y-3">
       {#each customizable as field}
         <li class="flex items-start gap-3">
-          <span class="shrink-0 text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded mt-0.5">Customizable</span>
+          <span class="shrink-0 text-xs bg-brand-50 text-brand-700 px-2 py-0.5 rounded mt-0.5">Customizable</span>
           <div>
             <p class="text-sm font-medium text-gray-900">{field.label}</p>
             <p class="text-xs text-gray-500">{field.description}</p>
