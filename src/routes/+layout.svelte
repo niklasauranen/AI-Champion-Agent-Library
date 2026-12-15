@@ -37,9 +37,6 @@
         {#if data.compareEnabled}
           <a href="/compare" class="text-sm font-medium text-header-text underline">Compare agents</a>
         {/if}
-        {#if data.themeEnabled}
-          <ThemeToggle theme={data.theme} />
-        {/if}
         {#if data.user?.isAdmin}
           <a href="/admin" class="text-sm font-medium text-header-text underline" data-testid="admin-link">Admin</a>
         {/if}
@@ -48,6 +45,9 @@
           <form method="POST" action="/logout">
             <button type="submit" class="text-sm font-medium text-header-text hover:underline">Sign out</button>
           </form>
+        {/if}
+        {#if data.themeEnabled}
+          <ThemeToggle theme={data.theme} />
         {/if}
       </div>
     </nav>

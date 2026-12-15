@@ -167,9 +167,8 @@ export const PAIRS: ContrastPair[] = [
   { name: 'button white on brand-700 (hover)', fg: 'white', bg: 'brand-700', minRatio: T, where: 'primary button hover' },
   { name: 'text gray-900 on brand-50', fg: 'gray-900', bg: 'brand-50', minRatio: T, where: 'hand-over notice' },
   // The top bar (fixed colours, the same in both themes)
-  { name: 'header-text on header', fg: 'header-text', bg: 'header', minRatio: T, where: 'title, Admin, Sign out, theme toggle' },
-  { name: 'header-muted on header', fg: 'header-muted', bg: 'header', minRatio: T, where: 'version, signed-in email' },
-  { name: 'header on header-text (pressed toggle)', fg: 'header', bg: 'header-text', minRatio: T, where: 'ThemeToggle pressed button' },
+  { name: 'header-text on header', fg: 'header-text', bg: 'header', minRatio: T, where: 'title, Admin, Sign out, theme icon hover' },
+  { name: 'header-muted on header', fg: 'header-muted', bg: 'header', minRatio: T, where: 'version, signed-in email, theme icon' },
   // Alerts
   { name: 'error red-800 on red-50', fg: 'red-800', bg: 'red-50', minRatio: T, where: 'login error' },
   { name: 'error red-700 on white', fg: 'red-700', bg: 'white', minRatio: T, where: 'TryItOutPanel errors' },
