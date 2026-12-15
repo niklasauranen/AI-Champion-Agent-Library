@@ -52,3 +52,12 @@ names, column names or code words. The file is site configuration and is not par
   version. Mermaid is loaded only in the browser and only on a page with a flow, with `securityLevel: 'strict'`.
 - The agent page (`src/routes/agents/[slug]`) adds the `flow` key only for an agent with a flow. A broken file is
   logged and leaves the page without a chart.
+
+## Colours
+
+The charts follow the site theme. Their colours (`PALETTE` in `src/lib/agentFlow.ts`, used by the legend too) are CSS
+variables, `--flow-*` in `src/app.css`, set on named colours that dark mode swaps: pale fills turn deep, strokes and
+text turn light, and switching the theme recolours a drawn chart at once. Mermaid takes only plain colours, so the
+chart is drawn with stand-in colours that nothing else uses, and `themeSvg` puts each variable in place of its
+stand-in before the drawing goes on the page. `agentFlow.theme.test.ts` checks that every chart colour swaps in dark
+mode and every stand-in is replaced; the box text is contrast-checked in both themes (`src/lib/a11y`).

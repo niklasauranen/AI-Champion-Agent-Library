@@ -177,6 +177,11 @@ export const PAIRS: ContrastPair[] = [
   { name: 'success green-800 on white', fg: 'green-800', bg: 'white', minRatio: T, where: 'TryOutPanel button' },
   { name: 'warning amber-900 on amber-50', fg: 'amber-900', bg: 'amber-50', minRatio: T, where: 'degraded search notice' },
   { name: 'warning yellow-900 on yellow-50', fg: 'yellow-900', bg: 'yellow-50', minRatio: T, where: 'TryOutPanel notice' },
+  // Flowchart boxes (src/app.css --flow-*): their text on each actor's fill
+  { name: 'flow text gray-900 on indigo-50', fg: 'gray-900', bg: 'indigo-50', minRatio: T, where: 'flowchart AI model steps' },
+  { name: 'flow text gray-900 on green-50', fg: 'gray-900', bg: 'green-50', minRatio: T, where: 'flowchart tool steps' },
+  { name: 'flow text gray-900 on amber-50', fg: 'gray-900', bg: 'amber-50', minRatio: T, where: 'flowchart review step' },
+  { name: 'flow arrow gray-500 on white', fg: 'gray-500', bg: 'white', minRatio: U, where: 'flowchart arrows' },
   // Non-text (1.4.11): control boundaries and focus indicators
   { name: 'focus ring brand-700 on white', fg: 'brand-700', bg: 'white', minRatio: U, where: 'focus-visible ring and outline' },
   { name: 'focus ring brand-700 on gray-50', fg: 'brand-700', bg: 'gray-50', minRatio: U, where: 'focus ring in grey panels' },

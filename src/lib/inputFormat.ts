@@ -117,6 +117,18 @@ const col = (c: string) => c.trim().toLowerCase()
 const list = (cols: string[]) => cols.join(', ')
 const heading = (s: LayoutSection) => (s.name === null ? 'the start of the file' : `## ${s.name}`)
 
+/**
+ * Reads an attached file in the browser and checks it: `text` is null when there is nothing to show as tables (over
+ * the upload cap, which is not read, empty, or not a text file).
+ */
+export async function readUpload(f: File, example: string | null, optionalSections?: string[]): Promise<{ text: string | null; issues: InputIssue[] }> {
+  const tooLarge = sizeIssue(f.size)
+  if (tooLarge) return { text: null, issues: [tooLarge] }
+  const text = await f.text()
+  const issues = checkInputFormat(text, example, f.size, optionalSections)
+  return { text: text.trim() !== '' && !looksBinary(text) ? text : null, issues }
+}
+
 /** The upload-cap error for a file of `size` bytes, or null when it fits (the panel does not read a larger file). */
 export function sizeIssue(size: number): InputIssue | null {
   if (size <= UPLOAD_LIMIT_BYTES) return null

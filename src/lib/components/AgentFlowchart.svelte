@@ -1,10 +1,11 @@
 <script lang="ts">
   // "How this agent works" on an agent page (docs/agent-flowcharts.md): the agent's flow drawn with Mermaid, which is
   // loaded only in the browser and only on a page that has a flow. The same steps are always there as text (the
-  // fallback when the chart cannot be drawn, and the version screen readers get). The chart and its legend sit on a
-  // white card in both site themes: Mermaid draws with fixed colours (PALETTE), so the card keeps them readable.
+  // fallback when the chart cannot be drawn, and the version screen readers get). The chart's colours are theme
+  // variables (PALETTE, FLOW_LINE): Mermaid writes them into the drawing as they are, so the browser resolves them
+  // against the page and the chart follows the light or dark theme without being drawn again.
   import { onMount } from 'svelte'
-  import { ACTORS, ACTOR_LABEL, PALETTE, flowMermaid, flowText, type AgentFlow } from '$lib/agentFlow'
+  import { ACTORS, ACTOR_LABEL, MERMAID_THEME_VARIABLES, PALETTE, flowMermaid, flowText, themeSvg, type AgentFlow } from '$lib/agentFlow'
 
   let { flow, title }: { flow: AgentFlow; title: string } = $props()
 
@@ -17,10 +18,10 @@
     ;(async () => {
       try {
         const { default: mermaid } = await import('mermaid')
-        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral', fontFamily: 'inherit', flowchart: { wrappingWidth: 260, padding: 10 } })
+        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', themeVariables: MERMAID_THEME_VARIABLES, fontFamily: 'inherit', flowchart: { wrappingWidth: 260, padding: 10 } })
         const out = await mermaid.render(`agent-flow-${Math.random().toString(36).slice(2, 10)}`, flowMermaid(flow))
         // Mermaid's own output (securityLevel 'strict': labels sanitised), parsed and inserted as nodes.
-        const svg = new DOMParser().parseFromString(out.svg, 'text/html').body.querySelector('svg')
+        const svg = new DOMParser().parseFromString(themeSvg(out.svg), 'text/html').body.querySelector('svg')
         if (!svg) throw new Error('Mermaid returned no SVG')
         if (!live || !chart) return
         chart.replaceChildren(document.importNode(svg, true))
@@ -40,7 +41,7 @@
   <h2 id="how-it-works-heading" class="mb-1 text-lg font-semibold text-gray-900">How this agent works</h2>
   <p class="mb-3 text-sm text-gray-600">What goes in, what the AI model does, what fixed-rule tools do around it, and what you decide.</p>
 
-  <div class="rounded-lg border border-gray-200 p-3" style="background-color:#ffffff;color:#111827" hidden={state === 'failed'}>
+  <div class="flowchart-card rounded-lg border border-gray-200 bg-white p-3 text-gray-900" hidden={state === 'failed'}>
     <ul class="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Legend">
       {#each ACTORS as a}
         <li class="flex items-center gap-1.5">
@@ -56,7 +57,7 @@
       aria-busy={state === 'drawing'}
       data-testid="agent-flowchart"
     ></div>
-    {#if state === 'drawing'}<p class="text-xs" style="color:#6b7280">Drawing the flowchart…</p>{/if}
+    {#if state === 'drawing'}<p class="text-xs text-gray-500">Drawing the flowchart…</p>{/if}
   </div>
 
   {#if state === 'failed'}

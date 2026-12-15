@@ -9,6 +9,9 @@
   import type { JobCheck } from '$lib/tryItOutCheck'
   import { XLSX_MIME } from '$lib/xlsx'
   import ResultView from './ResultView.svelte'
+  import FileBar from './FileBar.svelte'
+  import InputFormatCheck from './InputFormatCheck.svelte'
+  import { readUpload, sizeIssue, type InputIssue } from '$lib/inputFormat'
   import PipelineFlowchart from './PipelineFlowchart.svelte'
   import { pipelineFlow } from '$lib/pipeline/pipelineFlow'
   import { HANDOVERS, initialValues, setField, type Built, type GateContext, type GateField, type HandOver, type Messages, type Values } from '$lib/pipeline/handovers'
@@ -229,12 +232,21 @@
     phase = 'input'
   }
 
+  // The format check of the visitor's file against the example data (src/lib/inputFormat.ts), as in Try It Out. A file
+  // over the upload cap is checked but not attached: the run would be refused.
+  let ownCheck = $state<{ name: string; text: string | null; issues: InputIssue[]; attached: boolean } | null>(null)
   async function pickFile(e: Event & { currentTarget: HTMLInputElement }) {
     const f = e.currentTarget.files?.[0]
     if (!f) return
-    ownFile = { name: f.name, text: await f.text() }
+    const read = await readUpload(f, p.data.text)
+    const attached = sizeIssue(f.size) === null
+    ownCheck = { name: f.name, ...read, attached }
+    if (!attached) return
+    ownFile = { name: f.name, text: read.text ?? (await f.text()) }
     useExample = false
   }
+  let checkShown = $derived(ownCheck !== null && (!ownCheck.attached || !useExample))
+  let previewShown = $derived(ownCheck !== null && ownCheck.attached && !useExample && ownCheck.text !== null)
 
   $effect(() => () => unsubscribe?.())
 
@@ -397,17 +409,22 @@
         <input type="radio" name="pipeline-data" checked={!useExample} disabled={!ownFile} onchange={() => (useExample = false)} />
         My own file{ownFile ? ` (${ownFile.name})` : ''}
       </label>
-      <label for="pipeline-file" class="mt-2 block text-xs text-gray-700">Attach your own file (same format as the example)</label>
-      <input
-        id="pipeline-file"
-        type="file"
-        onchange={pickFile}
-        class="mt-1 block w-full rounded border border-gray-500 bg-white px-3 py-2 text-sm text-gray-600 focus-visible:ring-2 focus-visible:ring-brand-700"
-      />
-      <details class="mt-2">
-        <summary class="cursor-pointer text-sm font-medium text-brand-700">View the data ({data.name})</summary>
-        <ResultView text={data.text} mode="input" label="Pipeline input data" />
-      </details>
+      <label for="pipeline-file" class="mt-2 mb-1 block text-xs text-gray-700">Attach your own file (same format as the example)</label>
+      <FileBar id="pipeline-file" testid="pipeline-file-name" fileName={data.name} onchange={pickFile} />
+      {#if checkShown && ownCheck}
+        <InputFormatCheck issues={ownCheck.issues} compared={true} marked={previewShown} runs="the pipeline" testid="pipeline-format-check" />
+      {/if}
+      {#if previewShown && ownCheck}
+        <details class="mt-3" open>
+          <summary class="cursor-pointer text-sm font-medium text-brand-700">View uploaded file ({ownCheck.name})</summary>
+          <ResultView text={ownCheck.text!} mode="input" label="Uploaded file" issues={ownCheck.issues} />
+        </details>
+      {:else}
+        <details class="mt-2">
+          <summary class="cursor-pointer text-sm font-medium text-brand-700">View the data ({data.name})</summary>
+          <ResultView text={data.text} mode="input" label="Pipeline input data" />
+        </details>
+      {/if}
     </fieldset>
 
     <label for="pipeline-task" class="mt-5 block text-xs font-semibold text-gray-700">{p.steps[0].taskLabel ?? `Task for ${p.steps[0].title}`}</label>

@@ -77,8 +77,15 @@ the run, a running step, a hand-over waiting for your approval, the drafts when 
 it failed or stopped. A finished step shows its tool check, and each stage links to its part of the page while that
 part is shown. The states come from `src/lib/pipeline/pipelineFlow.ts` (pure, tested in `pipelineFlow.test.ts`); the
 chart is `src/lib/components/PipelineFlowchart.svelte`, plain HTML rather than Mermaid so it follows every change at once.
+Its colours are the agent flowchart's theme variables, so it follows the light or dark theme
+([agent-flowcharts.md](agent-flowcharts.md), "Colours").
 
 ## Notes
+
+- Your own file: the file field shows only the file's name, as in Try It Out, and an attached file is read in the
+  browser at once: shown as tables under "View uploaded file" with the same format check against the example data
+  ([tryitout-example.md](tryitout-example.md), "Upload preview"). A file over the 200 KB upload limit is reported and
+  not attached.
 
 - The steps run in the visitor's session one after the other; on the container path each step warms its own
   container (the session's container is replaced when the agent changes), so a step can take a little longer to start.

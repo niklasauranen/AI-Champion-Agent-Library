@@ -31,14 +31,40 @@ export interface AgentFlow {
 export const ACTORS: readonly Actor[] = ['model', 'tool', 'person', 'data']
 
 /**
- * The chart's colours by actor, also used by the legend so the two always match. The chart is drawn on a white card
- * in both site themes (Mermaid draws with fixed colours), so these are light-theme colours on purpose.
+ * The chart's colours by actor, also used by the legend so the two always match: CSS variables (src/app.css, `--flow-*`)
+ * on the site's named colours, so the charts follow the light or dark theme without being drawn again.
  */
+const flowVar = (name: string) => `var(--flow-${name})`
 export const PALETTE: Record<Actor, { fill: string; stroke: string; text: string }> = {
-  model: { fill: '#eef2ff', stroke: '#4f46e5', text: '#1e1b4b' },
-  tool: { fill: '#ecfdf5', stroke: '#047857', text: '#064e3b' },
-  person: { fill: '#fffbeb', stroke: '#b45309', text: '#451a03' },
-  data: { fill: '#f9fafb', stroke: '#6b7280', text: '#111827' },
+  model: { fill: flowVar('model-fill'), stroke: flowVar('model-stroke'), text: flowVar('text') },
+  tool: { fill: flowVar('tool-fill'), stroke: flowVar('tool-stroke'), text: flowVar('text') },
+  person: { fill: flowVar('person-fill'), stroke: flowVar('person-stroke'), text: flowVar('text') },
+  data: { fill: flowVar('data-fill'), stroke: flowVar('data-stroke'), text: flowVar('text') },
+}
+/** The chart's arrows and the failed-step colour. */
+export const FLOW_LINE = flowVar('line')
+export const FLOW_FAILED = flowVar('failed')
+
+// Mermaid takes only plain colours (a `var(...)` breaks its parser), so the chart is drawn with stand-in colours that
+// nothing else uses, and themeSvg puts each theme variable in place of its stand-in in the drawing.
+const THEMED = [...new Set([...ACTORS.flatMap((a) => [PALETTE[a].fill, PALETTE[a].stroke, PALETTE[a].text]), FLOW_LINE, 'var(--color-white)'])]
+const STAND_IN = new Map(THEMED.map((v, i) => [v, `#0f00${(i + 1).toString(16).padStart(2, '0')}`]))
+const standIn = (v: string): string => STAND_IN.get(v)!
+
+/** Mermaid's theme for the chart: the base theme with the arrows and text in stand-in colours. */
+export const MERMAID_THEME_VARIABLES = {
+  lineColor: standIn(FLOW_LINE),
+  textColor: standIn(flowVar('text')),
+  primaryTextColor: standIn(flowVar('text')),
+  titleColor: standIn(flowVar('text')),
+}
+
+/** The drawn chart with each stand-in colour (as hex, or as Mermaid's rgb() rewrite) replaced by its theme variable. */
+export function themeSvg(svg: string): string {
+  const byIndex = [...STAND_IN.keys()]
+  return svg
+    .replace(/#0f00([0-9a-f]{2})\b/gi, (m, i) => byIndex[parseInt(i, 16) - 1] ?? m)
+    .replace(/rgba?\(\s*15\s*,\s*0\s*,\s*(\d+)\s*(?:,\s*1\s*)?\)/g, (m, i) => byIndex[Number(i) - 1] ?? m)
 }
 
 export interface FlowNode {
@@ -81,12 +107,12 @@ export function flowMermaid(f: AgentFlow): string {
   const lines = ['flowchart TD', ...before.map(node), `  subgraph agent[${mermaidLabel('AI agent (language model)')}]`, '    direction LR', ...agent.map((n) => `  ${node(n)}`), '  end', ...after.map(node)]
   const chain = (ids: string[]) => ids.slice(1).map((id, i) => `  ${ids[i]} ${id === 'next' || ids[i] === 'from' ? '-.->' : '-->'} ${id}`)
   lines.push(...chain(before.map((n) => n.id)), `  ${before[before.length - 1].id} --> agent`, ...chain(agent.map((n) => n.id)), `  agent --> ${after[0].id}`, ...chain(after.map((n) => n.id)))
-  lines.push(...ACTORS.map((a) => `  classDef ${a} fill:${PALETTE[a].fill},stroke:${PALETTE[a].stroke},color:${PALETTE[a].text}`))
+  lines.push(...ACTORS.map((a) => `  classDef ${a} fill:${standIn(PALETTE[a].fill)},stroke:${standIn(PALETTE[a].stroke)},color:${standIn(PALETTE[a].text)}`))
   for (const a of ACTORS) {
     const ids = [...before, ...agent, ...after].filter((n) => n.actor === a).map((n) => n.id)
     if (ids.length) lines.push(`  class ${ids.join(',')} ${a}`)
   }
-  lines.push(`  style agent fill:#ffffff,stroke:${PALETTE.model.stroke},stroke-dasharray:4 3`)
+  lines.push(`  style agent fill:${standIn('var(--color-white)')},stroke:${standIn(PALETTE.model.stroke)},stroke-dasharray:4 3`)
   return lines.join('\n')
 }
 

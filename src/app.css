@@ -47,6 +47,21 @@
   header :focus-visible {
     outline-color: var(--color-header-text);
   }
+  /* The flowcharts' colours by actor (src/lib/agentFlow.ts PALETTE): named colours, so dark mode swaps them with the
+     rest of the page (pale fills turn deep, strokes turn light). */
+  :root {
+    --flow-model-fill: var(--color-indigo-50);
+    --flow-model-stroke: var(--color-indigo-600);
+    --flow-tool-fill: var(--color-green-50);
+    --flow-tool-stroke: var(--color-green-800);
+    --flow-person-fill: var(--color-amber-50);
+    --flow-person-stroke: var(--color-amber-700);
+    --flow-data-fill: var(--color-gray-50);
+    --flow-data-stroke: var(--color-gray-500);
+    --flow-text: var(--color-gray-900);
+    --flow-line: var(--color-gray-500);
+    --flow-failed: var(--color-red-700);
+  }
 }
 
 /* UI-02 dark theme (UI_DARK_MODE, D-380..D-384). Inert unless <html data-theme> is "dark" (or
