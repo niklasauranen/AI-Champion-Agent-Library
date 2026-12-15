@@ -5,5 +5,6 @@ steps:
   - "Copies the length of each segment"
   - "Groups segments into spools and cut groups"
   - "Marks what a tool still has to calculate"
-output: "Cut list, spool groups and cut groups"
+tool_check: "works out the stock pieces and a cut plan, and checks every row"
+output: "Cut list, spool groups, cut groups and a cut plan"
 review: "The fabricator checks the cut list"

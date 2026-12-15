@@ -1,7 +1,7 @@
 component_type: Agent
 id: "aic-spooling-and-cutting-001"
 name: "Spooling and Cutting"
-description: "Groups prefab pipe segments into spools and cut groups and drafts a cut list for the fabricator, copying lengths and flagging everything that needs calculation as to compute (tool). Own design, no DDC basis. Output is a draft."
+description: "Groups prefab pipe segments into spools and cut groups and drafts a cut list for the fabricator, copying lengths and leaving every calculation to a tool, which works out the stock pieces per group and a cut plan per stock piece after the run. Own design, no DDC basis. Output is a draft."
 metadata:
   category: "project-management"
   maturity: "experimental"
@@ -18,7 +18,7 @@ metadata:
   inputs:
     - "Segment list as CSV text (segment id, spool id, nominal diameter, material, length in mm, stock length in mm, optional remainder)"
   outputs:
-    - "Draft cut list (one row per segment), spool grouping, cut groups by diameter and material, and an open-items list (draft for fabricator review)"
+    - "Draft cut list (one row per segment), spool grouping, cut groups by diameter and material with the tool's stock pieces, the tool's cut plan per stock piece, and an open-items list (draft for fabricator review)"
   data_sources:
     - "Synthetic sample in data/tryitout-prompts/spooling-and-cutting/"
     - "Intended in a connected setup: a spool or isometric extract from the prefab model; not accessible from the Try It Out container"
@@ -29,7 +29,7 @@ metadata:
     - "Segments longer than their stock length are marked to compute (tool)"
     - "Remainders are copied and not used"
   gaps:
-    - "No cut optimisation or nesting: stock pieces, waste and remainder reuse are marked to compute (tool); a deterministic cut-optimiser (script) is proposed as the future tool"
+    - "Simple nesting only: the tool (src/lib/spooling/cutPlan.ts, scripts/spool-cut-plan.ts) packs each group longest segment first into the first stock piece it fits (first-fit decreasing), with no saw-cut allowance and no reuse of remainders; segments longer than their stock are listed, not packed; not an optimiser"
     - "No isometric, IFC or drawing parsing: the input is a hand-prepared segment list; a preprocessing step from the prefab model is needed"
     - "Sample is synthetic: real prefab and fabrication data are not included; behaviour on real spools unproven"
     - "Only straight segments: no fittings, bends, joints, cut allowances or kerf"

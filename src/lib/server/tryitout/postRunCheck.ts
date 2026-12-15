@@ -9,7 +9,9 @@
 // agent's own files and never fails the job: a check that throws only costs the report. One exception changes a file:
 // when the agent left items out and the tool's own lines for them make the check pass on every cell, the result file
 // is completed with those lines and the agent's output as written is kept next to it (docs/tryitout-post-run-check.md,
-// "Rows the agent left out"; src/lib/rowFill.ts).
+// "Rows the agent left out"; src/lib/rowFill.ts). Another: for an agent whose skill leaves numbers to a tool
+// (RESULT_COMPLETIONS), the tool writes them into the result after the check, moves the agent's working lines to their
+// own file and keeps the agent's output as written ("The tool completes the result").
 
 import { RESULT_COLS } from '$lib/ebom/ebomJoin'
 import { checkEbomResult, hasResultTable } from '$lib/ebom/ebomCheck'
@@ -33,6 +35,10 @@ import { pushEvent, setCheck } from '../tryItOutJobs'
 import { logDetail } from './redact'
 import { fillMissing, addedIds, fillNote } from '$lib/rowFill'
 import { rowReferenceFor } from './rowReference'
+import { runCli as quoteCli, completeQuoteResult } from '$lib/procurement/quoteResult'
+import { parseQuoteInput } from '$lib/procurement/quoteCompare'
+import { runCli as spoolCli, completeCutResult } from '$lib/spooling/cutResult'
+import { parseSegments } from '$lib/spooling/cutPlan'
 
 export interface PostRunInput {
   /** The task text of the job. */
@@ -362,7 +368,59 @@ export const HELPER_CHECKS: ReadonlyArray<[string, HelperCheckSpec]> = [
       mismatchReport: (input, result) => mismatchReport(d2Cli(input, result)),
     },
   ],
+  // Agents whose skill leaves the numbers to a tool: checked here, completed by RESULT_COMPLETIONS.
+  [
+    'quote-comparison',
+    {
+      helper: 'quote-compare',
+      section: 'Per-line comparison',
+      runCli: (input, result) => quoteCli(input, result),
+      matchSummary: () => 'the quote basis and the per-line comparison match the quote-compare helper on every cell',
+    },
+  ],
+  [
+    'spooling-and-cutting',
+    {
+      helper: 'spool-cut-plan',
+      section: 'Cut list',
+      runCli: (input, result) => spoolCli(input, result),
+      matchSummary: () => 'the cut list, spool groups and cut groups match the spool-cut-plan helper on every cell',
+    },
+  ],
 ]
+
+// ------------------------------------------------------------------ the tool completes the result
+
+/** What a completion did: the completed result, the agent's working lines it moved out (if any), and what it changed. */
+export interface Completion {
+  text: string
+  working: string | null
+  changes: string[]
+}
+
+/** input = the upload (or, without one, the task text). Null when there is nothing to complete. May throw on bad input. */
+export type ResultCompletion = (input: string, result: string, task: string) => Completion | null
+
+/**
+ * slug -> completion. The skill leaves these numbers as `to compute (tool)`; the tool works them out from the input
+ * (never from the agent's copy) and writes them into the result, so the result is whole without the agent calculating.
+ */
+export const RESULT_COMPLETIONS: ReadonlyMap<string, ResultCompletion> = new Map<string, ResultCompletion>([
+  ['quote-comparison', (input, result) => completeQuoteResult(parseQuoteInput(input), result)],
+  ['spooling-and-cutting', (input, result) => completeCutResult(parseSegments(input), result)],
+])
+
+/** Where the agent's working lines go when the tool moves them out of the result: result.md -> result.working.md. */
+export function workingName(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? `${name.slice(0, dot)}.working${name.slice(dot)}` : `${name}.working`
+}
+
+/** The plain line at the top of a completed result. */
+export function completionNote(changes: string[], workingFile: string | null, agentFile: string): string {
+  const moved = workingFile ? ` The agent's working lines are in ${workingFile}.` : ''
+  return `Completed by the tool: ${changes.join(' and ')}.${moved} The agent's output as it wrote it is ${agentFile}.`
+}
 
 // ------------------------------------------------------------------ registry and runner
 
@@ -452,6 +510,7 @@ export function runPostRunCheck(
   slug: string,
   input: PostRunInput,
   checks: ReadonlyMap<string, PostRunCheck> = POST_RUN_CHECKS,
+  completions: ReadonlyMap<string, ResultCompletion> = RESULT_COMPLETIONS,
 ): PostRunResult {
   const check = checks.get(slug)
   if (!check) return { files: [], events: [], check: null }
@@ -492,6 +551,53 @@ export function runPostRunCheck(
     }
   } catch (err) {
     logDetail(`gap fill for ${slug} failed:`, err)
+  }
+
+  // Numbers the skill leaves to the tool: written into the result (after any gap fill), the working lines moved out.
+  const complete = completions.get(slug)
+  const resultName = report.resultFile
+  if (complete && resultName && Object.hasOwn(input.files, resultName)) {
+    try {
+      const filled = fillFiles.find((f) => f.name === resultName)
+      const current = filled ? text(filled.bytes) : text(input.files[resultName])
+      const c = complete(input.upload ?? input.task, current, input.task)
+      if (c) {
+        const agentFile = agentCopyName(resultName)
+        const workingFile = c.working ? workingName(resultName) : null
+        const taken = [agentFile, ...(workingFile ? [workingFile] : [])].find((n) => Object.hasOwn(input.files, n) && !fillFiles.some((f) => f.name === n))
+        const completed = new TextEncoder().encode(`${completionNote(c.changes, workingFile, agentFile)}\n\n${c.text}`)
+        const working = c.working ? new TextEncoder().encode(`${c.working}\n`) : null
+        const extraFiles = (filled ? 0 : 1) + (working ? 1 : 0)
+        const extraBytes = completed.byteLength + (working?.byteLength ?? 0) - (filled ? filled.bytes.byteLength : 0)
+        if (taken) {
+          fillEvents.push(`the tool did not complete the result: the output already has a file named ${taken}`)
+        } else if (count + extraFiles > MAX_ARTIFACT_FILES || total + extraBytes > MAX_ARTIFACT_BYTES) {
+          fillEvents.push('the tool did not complete the result: the output is at the artifact limit')
+        } else {
+          if (filled) filled.bytes = completed
+          else fillFiles.push({ name: resultName, bytes: completed }, { name: agentFile, bytes: input.files[resultName] })
+          if (working && workingFile) fillFiles.push({ name: workingFile, bytes: working })
+          count += extraFiles
+          total += extraBytes
+          report = {
+            ...report,
+            text: [
+              report.text.trimEnd(),
+              '',
+              '## Completed by the tool',
+              `The tool wrote ${c.changes.join(' and ')} into ${resultName}, worked out from the input with its own code (the agent does not calculate).`,
+              ...(workingFile ? [`The agent's working lines were moved to ${workingFile}.`] : []),
+              `The agent's output as it wrote it is ${agentFile}; the check above is of that output.`,
+              '',
+            ].join('\n'),
+          }
+          fillEvents.push(`  the tool filled in ${c.changes.join(' and ')}${workingFile ? `; the agent's working lines are in ${workingFile}` : ''} (the agent's output as written: ${agentFile})`)
+        }
+      }
+    } catch (err) {
+      logDetail(`completion for ${slug} failed:`, err)
+      fillEvents.push('the tool could not complete the result: it could not read the input')
+    }
   }
 
   const events = [report.summary, ...fillEvents]

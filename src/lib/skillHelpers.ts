@@ -89,8 +89,18 @@ export const SKILL_HELPERS: Readonly<Record<string, SkillHelper>> = {
     after: { command: 'node scripts/clash-patterns.mjs clash-report.csv result.md', what: 'Groups the open clashes into patterns and writes the findings table the RFI agent reads.' },
   },
   'quote-comparison': {
-    helper: 'bid-weighted-score',
-    after: { command: 'node scripts/bid-weighted-score.mjs input.txt', what: 'Computes the weighted bid totals and the ranking the skill never calculates.' },
+    helper: 'quote-compare',
+    after: {
+      command: check('quote-compare', 'input.txt'),
+      what: 'Scores the quotes the skill leaves to a tool (price over the lines every eligible quote offers like-for-like, delivery from the lead time, compliance from the share of like-for-like lines; other criteria from ## SCORES), gives the weighted totals and ranks, and checks the quote basis and the per-line comparison cell by cell; without result.md it prints the reference result.',
+    },
+  },
+  'spooling-and-cutting': {
+    helper: 'spool-cut-plan',
+    after: {
+      command: check('spool-cut-plan', 'segments.csv'),
+      what: 'Works out the stock pieces per cut group and a cut plan per stock piece the skill leaves to a tool (longest segment first, no saw-cut allowance; a segment longer than its stock is listed, not packed) and checks the cut list, spool groups and cut groups cell by cell; without result.md it prints the reference result.',
+    },
   },
   'product-sourcing-mbom': {
     helper: 'sourcing-match',

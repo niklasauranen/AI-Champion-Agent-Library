@@ -1,10 +1,10 @@
 # How this agent works, in plain words: the flowchart on the agent page (docs/agent-flowcharts.md).
 # Which tool steps there are is checked against the code that runs them (src/lib/server/agentFlow.ts).
-input: "Request for quotes, supplier quotes and your criteria and scores"
+input: "Request for quotes, supplier quotes, your criteria and the scores only you can give"
 steps:
   - "Lays the quotes side by side, line by line"
   - "Shows differences in terms and missing items"
-  - "Drafts a recommendation that waits for the scores"
-output: "Quote comparison and a draft recommendation"
-tool_after: "works out the weighted score of each supplier"
+  - "Drafts a recommendation for the engineer"
+tool_check: "scores price, delivery and compliance, adds the weighted totals and checks every line"
+output: "Quote comparison with scores, totals and a draft recommendation"
 review: "The engineer picks the supplier"

@@ -7,6 +7,7 @@ import {
   EBOM_CHECK_FILE,
   EBOM_XLSX_FILE,
   HELPER_CHECKS,
+  RESULT_COMPLETIONS,
   MAX_FEED_FINDINGS,
   POST_RUN_CHECKS,
   ebomJoinCheck,
@@ -48,6 +49,8 @@ describe('registry', () => {
       'product-sourcing-mbom',
       'cut-sheet-qa',
       'd2-code-validation',
+      'quote-comparison',
+      'spooling-and-cutting',
     ])
     for (const slug of ['demo-rfi-triage', 'clash-prioritization', 'constructor', '__proto__']) {
       expect(runPostRunCheck(slug, { task: 't', upload: SAMPLE, files: { 'result.md': enc(SLIP) } })).toEqual({ files: [], events: [], check: null })
@@ -134,7 +137,9 @@ describe('the helper checks', () => {
       const spec = HELPER_CHECKS.find(([s]) => s === slug)![1]
       const summary = spec.matchSummary ? spec.matchSummary(input, key, task) : `the ${section} table matches the ${helper} helper on every cell`
       expect(ok.check).toEqual({ status: 'match', summary, file: `${helper}-check.md` })
-      expect(ok.files.map((f) => f.name)).toEqual([`${helper}-check.md`])
+      // An agent whose result the tool completes also gets the completed result, the agent's copy and its working lines.
+      const completed = RESULT_COMPLETIONS.has(slug) ? ['result.md', 'result.agent.md', 'result.working.md'] : []
+      expect(ok.files.map((f) => f.name)).toEqual([`${helper}-check.md`, ...completed])
       expect(dec(ok.files[0].bytes)).toContain(`# ${helper} check`)
 
       // Change the first data cell after the id in the section's table.

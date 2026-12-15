@@ -49,7 +49,4 @@ technical_compliance,20
 references,10
 ## SCORES
 criterion,A,B,C
-price,6,9,5
-delivery_time,5,8,9
-technical_compliance,9,4,8
 references,8,3,4

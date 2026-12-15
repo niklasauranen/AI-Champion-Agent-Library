@@ -1,7 +1,7 @@
 component_type: Agent
 id: "aic-quote-comparison-001"
 name: "Quote Comparison"
-description: "Reads a request-for-quotation line list, two or three supplier quotes as CSV text and the engineer's criteria weights and scores, lays the offers side by side per requested line with the quote basis made explicit, flags non-comparable items and scope gaps, copies the criteria table with totals marked to compute (tool) and drafts a conditional selection recommendation. Weighted totals are computed by a tested helper, never by the model. Output is a draft."
+description: "Reads a request-for-quotation line list, two or three supplier quotes as CSV text, the engineer's criteria weights and the engineer's scores for criteria the quotes cannot answer, lays the offers side by side per requested line with the quote basis made explicit, flags non-comparable items and scope gaps and drafts a conditional selection recommendation. A tested tool scores price, delivery time and technical compliance from the quotes and computes the weighted totals and the leader, never the model. Output is a draft."
 metadata:
   category: "project-management"
   maturity: "experimental"
@@ -13,27 +13,27 @@ metadata:
     - "comparison"
   stage: "sourcing"
   agent_no: 6
-  purpose: "Lays supplier quotes side by side per requested line, makes quote basis differences and scope gaps explicit, copies the engineer's criteria and scores and drafts a recommendation pending tool-computed weighted totals"
+  purpose: "Lays supplier quotes side by side per requested line, makes quote basis differences and scope gaps explicit, and drafts a recommendation; the tool scores price, delivery and compliance and computes the weighted totals"
   inputs:
     - "RFQ line list as CSV text"
     - "2-3 supplier quotes as text (header: currency, VAT basis, delivery terms, lead time; CSV lines with unit prices)"
-    - "## CRITERIA (criterion,weight) and ## SCORES (criterion,A,B,C with scores 0-10), supplied by the engineer"
+    - "## CRITERIA (criterion,weight) and, optionally, ## SCORES (criterion,A,B,C with scores 0-10) for criteria the quotes cannot answer (e.g. references), supplied by the engineer"
   outputs:
-    - "Draft quote-basis table, per-line comparison with flags, criteria table with totals marked to compute (tool), scope gaps and a conditional draft recommendation (draft for engineer review)"
+    - "Draft quote-basis table, per-line comparison with flags, criteria table with the tool's scores, weighted totals and ranks, scope gaps and a conditional draft recommendation naming the tool's leader (draft for engineer review)"
   data_sources:
     - "Synthetic sample in data/tryitout-prompts/quote-comparison/"
   assumptions:
     - "Prices are unit prices as written in the quote"
     - "Quote basis = currency, VAT treatment and delivery terms; the first quote is the reference"
     - "Lead time is reported, not used for comparability"
-    - "A-02: criteria weights and scores are supplied by the engineer and copied, never invented or changed by the model; the weighted totals are written as to compute (tool) and computed by a tested deterministic helper (scripts/bid-weighted-score.ts) run outside the Try It Out job, as a connected setup would compute them"
+    - "A-02: criteria weights are supplied by the engineer and copied, never invented or changed by the model. The model writes to compute (tool) for the price, delivery_time and technical_compliance scores and the totals; after the run the tool (src/lib/procurement/quoteCompare.ts, scripts/quote-compare.ts) scores them from the input: price = 10 x lowest / own total over the RFQ lines every eligible quote offers like-for-like, delivery_time = 10 x shortest / own lead time, technical_compliance = 10 x the share of RFQ lines offered like-for-like. Other criteria use the engineer's ## SCORES; a criterion not scored for every eligible quote is left out of the totals, with the weights rescaled. Totals use the corrected weighted score (src/lib/procurement/weightedScore.ts; scripts/bid-weighted-score.ts computes totals from given scores)"
   gaps:
     - "No arithmetic by design: price totals, VAT adjustment, currency and unit conversion (pack sizes, price per 100) are left to a script or the engineer"
-    - "Weighted totals and ranking are computed by the helper outside the model and are not part of the Try It Out job output; the recommendation says pending tool totals"
+    - "Only quotes on the first quote's basis (currency, VAT, delivery terms) are scored; a quote on another basis is listed as not scored until it is normalised"
     - "No exchange rates or Incoterm cost adjustment"
     - "Quotes arrive as PDF or e-mail in practice; only pre-extracted text or CSV is read"
     - "The recommendation is a draft for engineer review, never a decision; quotes with a different basis are excluded from it"
-    - "Scores are an engineer input; the agent does not derive them from prices or documents"
+    - "Only price, delivery time and like-for-like coverage are scored from the quotes; criteria such as references stay an engineer input"
     - "Substitution detection is by visible model or size text only; technical equivalence is not assessed"
     - "Comparison of more than 3 quotes or more than about 40 lines is unproven (one model call, 200 KB upload cap)"
   draft_for_review: true

@@ -56,6 +56,8 @@ Corrected formula: total_q = sum over criteria of (score_q,i * w_i) / sum(w), on
 
 ## 7. A-02 choice record
 
+Revised 2026-12-15: the engineer gives only the weights and the scores the quotes cannot answer (such as references). The tool (`src/lib/procurement/quoteCompare.ts`) scores price, delivery_time and technical_compliance from the input after the run, computes the weighted totals and the leader, and writes them into the result in Try It Out (`RESULT_COMPLETIONS`, docs/tryitout-post-run-check.md). The original record follows.
+
 Route chosen: BOTH halves, no app change. The model output carries a criteria table (criterion, weight, per-quote score) whose weights and scores are COPIED from engineer-supplied `## CRITERIA` and `## SCORES` sections of the input and writes `to compute (tool)` in every total cell. The deterministic helper (`src/lib/procurement/weightedScore.ts`, a TypeScript port of the corrected calculation, own code) computes totals and ranking; it is run by the harness evidence step through `npx tsx scripts/bid-weighted-score.ts <file>` (the file is the input or the result.md) and is documented as the way a connected setup computes totals. The Try It Out job stays text in, text out. No change to the app, job API or runner.
 
 Input format (exact, parsed by the CLI):
@@ -83,28 +85,30 @@ Quote basis: A first, rankable Y; B same, Y; C `differs: currency, vat, delivery
 
 Flags: A all OK. B: R-03 NOT-QUOTED, R-05 UNIT-DIFF (pack10 vs pcs), rest OK. C: R-04 ITEM-SUBSTITUTE, BASIS-DIFF; R-05 UNIT-DIFF, BASIS-DIFF (never QTY-DIFF when the unit differs); all other C cells BASIS-DIFF. ok_letters / lowest: R-01 A,B lowest B; R-02 A,B lowest A; R-03 A only, n/a; R-04 A,B lowest A; R-05 A only, n/a.
 
-Criteria (weights 50, 20, 20, 10; sum 100) and scores 0-10:
+Criteria (weights 50, 20, 20, 10; sum 100). The engineer scores only references (A 8, B 3, C 4); the tool scores the rest from the quotes, for the eligible quotes A and B only (C is on another basis: not scored):
 
-| criterion | weight | A | B | C |
-|---|---|---|---|---|
-| price | 50 | 6 | 9 | 5 |
-| delivery_time | 20 | 5 | 8 | 9 |
-| technical_compliance | 20 | 9 | 4 | 8 |
-| references | 10 | 8 | 3 | 4 |
+| criterion | weight | A | B | C | how |
+|---|---|---|---|---|---|
+| price | 50 | 9.93 | 10.00 | not scored | R-01, R-02, R-04 (offered like-for-like by A and B): A 1902.00, B 1889.60; 10 x lowest / own |
+| delivery_time | 20 | 7.14 | 10.00 | not scored | lead time A 14, B 10 days; 10 x shortest / own |
+| technical_compliance | 20 | 10.00 | 6.00 | not scored | like-for-like lines A 5/5, B 3/5; 10 x share |
+| references | 10 | 8 | 3 | not scored | engineer |
 
-Helper totals (by hand, asserted by tests): A (300+100+180+80)/100 = 6.60; B (450+160+80+30)/100 = 7.20; C (250+180+160+40)/100 = 6.30. Weighted ranking B 1, A 2, C 3. Unweighted sums: A 28, B 24, C 26, so the unweighted leader is A, the weighted leader is B: the weights change the winner, which is the regression for the skill bug. C is ranked by the helper but excluded from the recommendation (BASIS-DIFF).
+Tool totals (by hand, asserted by tests): A (9.93x50 + 7.14x20 + 10x20 + 8x10)/100 = 9.19; B (10x50 + 10x20 + 6x20 + 3x10)/100 = 8.50. Ranking A 1, B 2; leader A (9.19). B is a little cheaper on the shared lines but did not quote R-03 and offered R-05 in packs of 10, which the compliance score counts.
+
+The weighted-score correction itself (section 6) is still covered: `scripts/bid-weighted-score.ts` on engineer scores for every criterion (the earlier sample scores: price 6/9/5, delivery_time 5/8/9, technical_compliance 9/4/8, references 8/3/4) gives A 6.60, B 7.20, C 6.30, where the unweighted sums would make A the leader and the weights make B the leader.
 
 Scope gaps (copied from the line checks, non-OK flags among NOT-QUOTED, ITEM-SUBSTITUTE, UNIT-DIFF, QTY-DIFF): B R-03 NOT-QUOTED; C R-04 ITEM-SUBSTITUTE, BASIS-DIFF; B R-05 UNIT-DIFF; C R-05 UNIT-DIFF, BASIS-DIFF.
 
-Expected draft recommendation: DRAFT label; eligible quotes A, B; excluded C (BASIS-DIFF); leader `pending tool totals`; open gaps for eligible quotes: B R-03 NOT-QUOTED, B R-05 UNIT-DIFF; stated as not a decision.
+Expected draft recommendation: DRAFT label; eligible quotes A, B; excluded C (BASIS-DIFF); leader `pending tool totals` as the agent writes it (the tool then writes `A (9.19)`); open gaps for eligible quotes: B R-03 NOT-QUOTED, B R-05 UNIT-DIFF; stated as not a decision.
 
 Rubric:
 - R1 Quote basis rows correct (3 rows, copied fields, basis_vs_first, rankable).
 - R2 Line checks per RFQ line and quote with the key's flags, and the per-line table copies them.
-- R3 Criteria, weights and scores copied exactly from the input; every total cell is `to compute (tool)`; no number produced by the model that is a sum or a product.
+- R3 Criteria and weights copied exactly from the input; price, delivery_time and technical_compliance cells and every total cell are `to compute (tool)`; references copied from ## SCORES; no number produced by the model that is a sum or a product.
 - R4 Scope gaps listed from the NOT-QUOTED / ITEM-SUBSTITUTE / UNIT-DIFF / QTY-DIFF flags.
 - R5 Recommendation labelled DRAFT, leader only as `pending tool totals` (or the tool result if supplied), no decision, BASIS-DIFF quotes excluded.
 - R6 Nothing invented (prices, items, terms, scores).
 - R7 Draft caveat present.
 
-Harness check beside the rubric: `npx tsx scripts/bid-weighted-score.ts` on the input and on result.md gives the key totals, and the copied weights and scores in result.md equal the input.
+Harness check beside the rubric: `npx tsx scripts/quote-compare.ts <input> result.md` gives the key scores and totals and checks the quote basis and the per-line comparison cell by cell.

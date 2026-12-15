@@ -24,6 +24,9 @@ import { D2_SPEC, d2Records } from '$lib/checks/d2'
 import { parseSourcingInput, referenceResult as sourcingReference } from '$lib/sourcing/mbomCheck'
 import { classRows, parseUpload, reviewItems, RESULT_COLS as EBOM_COLS } from '$lib/ebom/ebomJoin'
 import { ruleLines } from '$lib/rules/ruleCheck'
+import { parseQuoteInput } from '$lib/procurement/quoteCompare'
+import { perLineReference } from '$lib/procurement/quoteResult'
+import { CUT_LIST_COLS, SPOOL_BATCH, cutListReference, parseSegments } from '$lib/spooling/cutPlan'
 
 /** input = the upload, or the task text when there is none; task = the task text. Throws when the input cannot be read. */
 type Provider = (input: string, task: string) => RowReference
@@ -122,6 +125,22 @@ export const ROW_REFERENCES: ReadonlyMap<string, Provider> = new Map<string, Pro
           '',
         ].join('\n'),
       }
+    },
+  ],
+  [
+    'quote-comparison',
+    (input) => {
+      const rows = perLineReference(parseQuoteInput(input))
+      return { ...tableReference('Per-line comparison', Object.keys(rows[0] ?? { rfq_line: '' }), rows), kind: 'RFQ lines' }
+    },
+  ],
+  [
+    'spooling-and-cutting',
+    (input) => {
+      const segs = parseSegments(input)
+      // The skill does at most SPOOL_BATCH segments per run and says the rest must be batched: no anchor that asks for all.
+      if (segs.length > SPOOL_BATCH) return { ids: [], reference: '' }
+      return { ...tableReference('Cut list', CUT_LIST_COLS, cutListReference(segs)), kind: 'segments' }
     },
   ],
   // The sentence outcomes are partly the agent's judgement (docs/ddc-alignment/scope-rule-drafter.md), so the tool has
