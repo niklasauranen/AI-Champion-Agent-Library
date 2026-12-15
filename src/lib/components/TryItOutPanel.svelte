@@ -9,6 +9,7 @@
   import { XLSX_MIME } from '$lib/xlsx'
   import ResultView from './ResultView.svelte'
   import { inputTemplate, inputTemplateName } from '$lib/inputTemplate'
+  import { checkInputFormat, looksBinary, sizeIssue, type InputIssue } from '$lib/inputFormat'
   import { HANDOFFS, openAgentPage, openedByHandoff, storeHandoff, takeHandoff } from '$lib/handoff'
 
   interface Props {
@@ -39,6 +40,25 @@
     example?.result != null && task.trim() === example.task.trim() && (example.file ? usingExampleFile : file === null),
   )
   let fileInputEl: HTMLInputElement | null = $state(null)
+
+  // The visitor's own upload, read in the browser as soon as it is attached: shown as tables and checked against the
+  // example input's layout (src/lib/inputFormat.ts). A file over the upload cap is not read; `text` is null when there
+  // is nothing to show as tables (too large, empty or not a text file).
+  let upload = $state<{ file: File; text: string | null; issues: InputIssue[] } | null>(null)
+  async function inspectUpload(f: File) {
+    const tooLarge = sizeIssue(f.size)
+    const text = tooLarge ? null : await f.text()
+    if (file !== f) return // replaced or removed meanwhile
+    const ex = untrack(() => example)
+    const issues = tooLarge ? [tooLarge] : checkInputFormat(text!, ex?.file?.text ?? null, f.size, ex?.optionalSections)
+    upload = { file: f, text: text !== null && text.trim() !== '' && !looksBinary(text) ? text : null, issues }
+  }
+  // Shown while the attached file is that upload (not the example file or a handed-over input).
+  let shownUpload = $derived(upload && file === upload.file && !usingExampleFile && !received ? upload : null)
+  let uploadErrors = $derived(shownUpload ? shownUpload.issues.filter((i) => i.level === 'error').length : 0)
+  let uploadNotes = $derived(shownUpload ? shownUpload.issues.length - uploadErrors : 0)
+  const MAX_LISTED_ISSUES = 10
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
   // The run just started was the unchanged example (until its feed says so, see answeredFromExample).
   let ranUnchangedExample = $state(false)
 
@@ -244,17 +264,23 @@
   {/if}
 
   <label for="tryitout-file" class="mt-4 block text-xs font-semibold text-gray-700 mb-1">{example?.labels?.file ?? 'Attach a file (optional)'}</label>
-  <input
-    id="tryitout-file"
-    type="file"
-    bind:this={fileInputEl}
-    class="block w-full rounded border border-gray-500 bg-white px-3 py-2 text-sm text-gray-600 focus-visible:ring-2 focus-visible:ring-[#246078]"
-    onchange={(e) => {
-      file = e.currentTarget.files?.[0] ?? null
-      usingExampleFile = false
-      received = null
-    }}
-  />
+  <!-- The bar shows only the attached file's name (the example's, a handed-over one or the visitor's); the native
+       file input lies invisibly over it, so a click or the keyboard still opens the file picker. -->
+  <div class="relative flex w-full items-center rounded border border-gray-500 bg-white px-3 py-2 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#246078]">
+    <span aria-hidden="true" data-testid="tryitout-file-name" class={`truncate ${file ? 'font-mono text-gray-900' : 'text-gray-600'}`}>{file ? file.name : 'Choose a file…'}</span>
+    <input
+      id="tryitout-file"
+      type="file"
+      bind:this={fileInputEl}
+      class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      onchange={(e) => {
+        file = e.currentTarget.files?.[0] ?? null
+        usingExampleFile = false
+        received = null
+        if (file) void inspectUpload(file)
+      }}
+    />
+  </div>
 
   {#if received && file}
     <div class="mt-2 rounded border border-[#C9DCE4] bg-[#EDF5F7] p-3 text-sm text-gray-900" role="status">
@@ -286,10 +312,45 @@
       {/if}
     </p>
     {/if}
-    <details class="mt-3">
-      <summary class="cursor-pointer text-sm font-medium text-[#246078]">View example input ({example.file.name})</summary>
-      <ResultView text={example.file.text} mode="input" label="Example input" />
-    </details>
+    {#if !shownUpload}
+      <details class="mt-3">
+        <summary class="cursor-pointer text-sm font-medium text-[#246078]">View example input ({example.file.name})</summary>
+        <ResultView text={example.file.text} mode="input" label="Example input" />
+      </details>
+    {/if}
+  {/if}
+
+  {#if shownUpload}
+    {@const issues = shownUpload.issues}
+    <div
+      data-testid="tryitout-format-check"
+      class={`mt-3 rounded border p-3 text-sm ${uploadErrors ? 'border-red-200 bg-red-50 text-red-900' : uploadNotes ? 'border-yellow-200 bg-yellow-50 text-yellow-900' : 'border-green-200 bg-green-50 text-green-900'}`}
+    >
+      {#if issues.length === 0}
+        <p><span aria-hidden="true">✓</span> Format check: {example?.file ? 'the same sections and columns as the example input' : 'every row has as many values as its header'}.</p>
+      {:else}
+        <p class="font-semibold">
+          <span aria-hidden="true">!</span> Format check: {[uploadErrors ? plural(uploadErrors, 'problem', 'problems') : '', uploadNotes ? plural(uploadNotes, 'note', 'notes') : ''].filter(Boolean).join(', ')}{example?.file ? ', compared with the example input' : ''}
+        </p>
+        <ul class="mt-1 ml-5 list-disc text-xs">
+          {#each issues.slice(0, MAX_LISTED_ISSUES) as issue, k (k)}
+            <li>{issue.line !== null ? `Line ${issue.line}: ` : ''}{issue.message}</li>
+          {/each}
+        </ul>
+        {#if issues.length > MAX_LISTED_ISSUES}
+          <p class="mt-1 text-xs">and {issues.length - MAX_LISTED_ISSUES} more{shownUpload.text !== null ? ', marked in the table below' : ''}.</p>
+        {/if}
+        {#if uploadErrors}
+          <p class="mt-1 text-xs">You can still run the agent, but it may misread these lines.</p>
+        {/if}
+      {/if}
+    </div>
+    {#if shownUpload.text !== null}
+      <details class="mt-3" open>
+        <summary class="cursor-pointer text-sm font-medium text-[#246078]">View uploaded file ({shownUpload.file.name})</summary>
+        <ResultView text={shownUpload.text} mode="input" label="Uploaded file" {issues} />
+      </details>
+    {/if}
   {/if}
 
   <button

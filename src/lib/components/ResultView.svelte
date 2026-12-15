@@ -5,6 +5,7 @@
   import { parseDocument, parseInline, cellTone, toneColumns, verdictCell, type Block, type Inline, type ParseMode, type Tone } from '$lib/resultMarkdown'
   import { tablesToSheets, xlsxBytes, XLSX_MIME } from '$lib/xlsx'
   import { saveBytes } from '$lib/tryItOutResult'
+  import type { InputIssue } from '$lib/inputFormat'
 
   interface Props {
     text: string
@@ -16,8 +17,23 @@
     excelName?: string | null
     /** Start with the raw text (e.g. JSON); the toggle still offers the table view. */
     startRaw?: boolean
+    /** Format issues of an upload (src/lib/inputFormat.ts): input-mode table rows on those lines are marked. */
+    issues?: InputIssue[]
   }
-  let { text, mode = 'result', label, excelName = null, startRaw = false }: Props = $props()
+  let { text, mode = 'result', label, excelName = null, startRaw = false, issues = [] }: Props = $props()
+
+  // The issues by line; an error outranks a note on the same line.
+  let issuesByLine = $derived.by(() => {
+    const m = new Map<number, { level: InputIssue['level']; messages: string[] }>()
+    for (const i of issues) {
+      if (i.line === null) continue
+      const e = m.get(i.line) ?? { level: i.level, messages: [] }
+      if (i.level === 'error') e.level = 'error'
+      e.messages.push(i.message)
+      m.set(i.line, e)
+    }
+    return m
+  })
 
   let showRaw = $state<boolean | null>(null)
   let raw = $derived(showRaw ?? startRaw)
@@ -30,6 +46,8 @@
     bad: 'bg-red-100 text-red-900',
     muted: 'bg-gray-100 text-gray-700',
   }
+  const ISSUE_ROW = { error: 'bg-red-50', note: 'bg-yellow-50' } as const
+  const ISSUE_CHIP = { error: TONE.bad, note: TONE.warn } as const
   const headingTag = (level: number) => (level <= 2 ? 'h3' : level === 3 ? 'h4' : 'h5')
 
   // A heading whose table is folded is the dropdown's label instead (the table block carries the same title).
@@ -49,8 +67,14 @@
   {/each}
 {/snippet}
 
+<!-- An upload's format issue on this line (src/lib/inputFormat.ts): the line number, the message on hover and for screen readers. -->
+{#snippet issueChip(line: number, issue: { level: 'error' | 'note'; messages: string[] })}
+  <span class={`mr-1 inline-block whitespace-nowrap rounded px-1 font-semibold ${ISSUE_CHIP[issue.level]}`} title={issue.messages.join(' ')}>line {line}<span class="sr-only">{`, ${issue.level === 'error' ? 'format error' : 'format note'}: ${issue.messages.join(' ')}`}</span></span>
+{/snippet}
+
 {#snippet tableView(b: Extract<Block, { kind: 'table' }>)}
   {@const toned = mode === 'result' ? toneColumns(b.rows, b.header.length) : b.header.map(() => false)}
+  {@const headIssue = b.at ? issuesByLine.get(b.at.header) : undefined}
   <div
     class="max-h-96 overflow-auto rounded border border-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
     role="region"
@@ -59,19 +83,21 @@
   >
     <table class="min-w-full border-collapse text-xs">
       <thead class="sticky top-0 bg-gray-100">
-        <tr>
-          {#each b.header as h}
-            <th scope="col" class="whitespace-nowrap border-b border-gray-200 px-2 py-1 text-left font-semibold text-gray-700">{@render inline([{ t: 'text', v: h.replace(/`/g, '') }])}</th>
+        <tr class={headIssue ? ISSUE_ROW[headIssue.level] : ''}>
+          {#each b.header as h, hi}
+            <th scope="col" class="whitespace-nowrap border-b border-gray-200 px-2 py-1 text-left font-semibold text-gray-700">{#if hi === 0 && headIssue && b.at}{@render issueChip(b.at.header, headIssue)}{/if}{#if h.trim() === ''}<span class="sr-only">{`column ${hi + 1}`}</span>{:else}{@render inline([{ t: 'text', v: h.replace(/`/g, '') }])}{/if}</th>
           {/each}
         </tr>
       </thead>
       <tbody>
-        {#each b.rows as row}
-          <tr class="odd:bg-white even:bg-gray-50">
+        {#each b.rows as row, ri}
+          {@const rowIssue = b.at ? issuesByLine.get(b.at.rows[ri]) : undefined}
+          <tr class={rowIssue ? ISSUE_ROW[rowIssue.level] : 'odd:bg-white even:bg-gray-50'} data-issue={rowIssue?.level}>
             {#each row as cell, ci}
               {@const v = mode === 'result' ? verdictCell(cell) : null}
               {@const tone = toned[ci] && !v ? cellTone(cell) : null}
               <td class="border-b border-gray-100 px-2 py-1 align-top">
+                {#if ci === 0 && rowIssue && b.at}{@render issueChip(b.at.rows[ri], rowIssue)}{/if}
                 {#if v}<span class={`inline-block ${v.want.length > 40 ? 'max-w-md' : 'whitespace-nowrap'} rounded px-1.5 py-0.5 font-medium ${TONE.good}`}><span class="sr-only">{'tool: '}</span>{v.want}</span>
                   <span class={`mt-0.5 inline-block ${v.got.length > 40 ? 'max-w-md' : 'whitespace-nowrap'} rounded px-1.5 py-0.5 font-medium ${TONE.bad}`}><span class="sr-only">{'agent: '}</span>{v.got}</span>{:else if tone}<span class={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 font-medium ${TONE[tone]}`}>{cell}</span>{:else}{@render inline(parseInline(cell))}{/if}
               </td>

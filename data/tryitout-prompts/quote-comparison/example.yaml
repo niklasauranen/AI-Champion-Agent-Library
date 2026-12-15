@@ -4,4 +4,6 @@
 task: Compare the attached quotes against the RFQ
 file: sample-quotes.txt
 result: example-result.md
+# SCORES is optional (SKILL.md): an upload without it is not reported as missing a section.
+optional_sections: [SCORES]
 result_label: Expected result for the example input, written from the skill's output format and checked by the quote-compare tool, which then adds the scores, totals and leader. Not a model run.

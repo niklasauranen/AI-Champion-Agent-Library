@@ -26,6 +26,7 @@ task_label: Scope notes in your own words, one per line   # optional; label of t
 file_label: Element facts the rules apply to              # optional; label of the file field
 hint: The rules are matched against ...                 # optional; one line under the task field
 task_placeholder: "One rule per line, ..."              # optional; shown when the task field is empty
+optional_sections: [SCORES]       # optional; ## sections of the file an upload may leave out (upload format check)
 ```
 
 The four optional wording keys are for agents whose task field is not a free instruction. The Scope Rule Drafter
@@ -46,8 +47,12 @@ File names are bare names in the same folder. Each file is capped at 200 KB, the
 - "Show example result" shows the saved result with its label, its tables as tables, and "Download tables as Excel
   (.xlsx)". It makes no request and no model call.
 - Run is unchanged: it always does a real run, with whatever task and file are in the form.
+- The file bar shows only the attached file's name: the example's, a handed-over one or the visitor's own.
+- A file the visitor attaches replaces "View example input" with "View uploaded file", open, and a format check.
+  See "Upload preview" below.
 
-Agents without `example.yaml` get the panel as before.
+Agents without `example.yaml` get the panel as before, plus the upload preview (without the comparison with an
+example).
 
 Running the example unchanged costs no tokens: the job is answered from the saved result (agents that have one;
 see [tryitout-saved-example.md](tryitout-saved-example.md)).
@@ -66,6 +71,26 @@ file of its own:
 
 `src/lib/inputTemplate.test.ts` checks every shipped example: each heading and header row is in its template, and
 no data row, setting value or SYNTHETIC SAMPLE note is.
+
+## Upload preview
+
+As soon as the visitor attaches a file, the browser reads it (no request) and shows it under "View uploaded file"
+with the same table view as the example input. `src/lib/inputFormat.ts` checks it, and the result is shown above the
+view as "Format check: ...":
+
+- **Problems** (red): an empty file, a file that is not plain text (Excel, PDF), a file over the 200 KB upload limit
+  (the jobs API refuses it), a row whose number of values differs from its header, and, compared with the example
+  input, a missing `## ` section, a section without the example's table, or a header missing the example's columns.
+- **Notes** (yellow): a section or columns the example does not have, and a header with no rows under it.
+
+Sections match by kind: case, a `(...)` note and a trailing one-letter or numeric id are ignored, so `## QUOTE D`
+matches the example's `## QUOTE A`. A section named in the example's `optional_sections` (the Quote Comparison's
+`## SCORES`) is not reported when an upload leaves it out; the loader rejects a name that is not a `## ` section of
+the example file. Problem rows and headers are marked in the table with their line number; the
+message is on hover and read out by screen readers. The check never blocks Run: the agent may still cope.
+
+`src/lib/inputFormat.test.ts` checks every shipped example against itself (no issues) and against its own empty
+template (no problems, only "no rows" notes).
 
 ## The result of a run
 

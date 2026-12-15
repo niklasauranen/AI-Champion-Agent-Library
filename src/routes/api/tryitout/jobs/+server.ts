@@ -15,11 +15,13 @@ import { sessionKey } from '$lib/server/tryitout/session'
 import { AgentIdSchema } from '$lib/server/tryItOutPrompts'
 import { getTryItOutService } from '$lib/server/tryitout/service'
 import { agentKindsEnabled } from '$lib/flags.js'
+import { UPLOAD_LIMIT_BYTES } from '$lib/inputFormat'
 
 // Threat T4-3: hard cap enforced BEFORE createJob/mkdir/runJob — an
 // unauthenticated public demo endpoint must not allow disk exhaustion or a
 // runaway model bill via an oversized request.
-const MAX_UPLOAD_BYTES = 200 * 1024
+// The same cap is shown to the visitor before a run (src/lib/inputFormat.ts).
+const MAX_UPLOAD_BYTES = UPLOAD_LIMIT_BYTES
 
 export const POST: RequestHandler = async ({ request, locals, cookies, url, getClientAddress }) => {
   // E6 (D-404): a non-multipart or malformed body is a client error, not an unhandled 500.

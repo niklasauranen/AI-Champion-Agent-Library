@@ -12,6 +12,8 @@ export interface TryItOutExample {
   result: { label: string; text: string } | null
   /** Optional wording for the panel: the task and file field labels, a hint under the task, the task placeholder. */
   labels?: { task?: string; file?: string; hint?: string; placeholder?: string }
+  /** `## ` sections of the file an upload may leave out (the upload format check does not report them missing). */
+  optionalSections?: string[]
 }
 
 /** The feed line of a job answered from the saved example (src/lib/server/tryitout/savedExample.ts). */

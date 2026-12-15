@@ -13,12 +13,15 @@ export type Block =
    * `fold`: shown folded (a dropdown), e.g. an index table that repeats the details below it. `record`: one record of
    * labelled lines (header `Field | Value`), shown with the labels as row headers and at full height.
    */
-  | { kind: 'table'; header: string[]; rows: string[][]; title: string | null; fold?: true; record?: true }
+  | { kind: 'table'; header: string[]; rows: string[][]; title: string | null; fold?: true; record?: true; at?: TableLines }
   | { kind: 'list'; ordered: boolean; items: Inline[][] }
   | { kind: 'code'; text: string }
   | { kind: 'lines'; lines: Inline[][] }
   | { kind: 'note'; text: string }
   | { kind: 'fields'; rows: [string, string][] }
+
+/** In input mode: the 1-based source lines of a table's header and rows (the upload preview marks rows by line). */
+export type TableLines = { header: number; rows: number[] }
 
 /** 'result': Markdown as the agents write it. 'input': a sample upload (`#` notes, `## SECTION` headings, CSV). */
 export type ParseMode = 'result' | 'input'
@@ -148,11 +151,14 @@ export function parseDocument(text: string, mode: ParseMode = 'result'): Block[]
     if (para.length) blocks.push({ kind: 'lines', lines: para })
     para = []
   }
-  const pushTable = (header: string[], rows: string[][], record = false) => {
+  const pushTable = (header: string[], rows: string[][], record = false, at?: TableLines) => {
     flush()
     const fold = mode === 'result' && title !== null && FOLDED_TITLE.test(title)
-    blocks.push({ kind: 'table', ...rectangular(header, rows), title, ...(fold ? { fold: true as const } : {}), ...(record ? { record: true as const } : {}) })
+    blocks.push({ kind: 'table', ...rectangular(header, rows), title, ...(fold ? { fold: true as const } : {}), ...(record ? { record: true as const } : {}), ...(at ? { at } : {}) })
   }
+  // Input mode keeps the source line of each row (1-based).
+  const linesOf = (rowLines: number[]): TableLines | undefined =>
+    mode === 'input' && rowLines.length ? { header: rowLines[0], rows: rowLines.slice(1) } : undefined
 
   let i = 0
   while (i < lines.length) {
@@ -192,12 +198,16 @@ export function parseDocument(text: string, mode: ParseMode = 'result'): Block[]
 
     if (trimmed.startsWith('|')) {
       const rows: string[][] = []
+      const at: number[] = []
       while (i < lines.length && lines[i].trim().startsWith('|')) {
         const cells = splitPipeRow(lines[i])
-        if (!cells.every((c) => SEPARATOR_CELL.test(c))) rows.push(cells)
+        if (!cells.every((c) => SEPARATOR_CELL.test(c))) {
+          rows.push(cells)
+          at.push(i + 1)
+        }
         i++
       }
-      if (rows.length) pushTable(rows[0], rows.slice(1))
+      if (rows.length) pushTable(rows[0], rows.slice(1), false, linesOf(at))
       continue
     }
 
@@ -226,14 +236,16 @@ export function parseDocument(text: string, mode: ParseMode = 'result'): Block[]
     }
     if (mode === 'input' && isBarLine(line) && i + 1 < lines.length && isBarLine(lines[i + 1])) {
       const rows: string[][] = []
+      const start = i
       while (i < lines.length && isBarLine(lines[i])) rows.push(splitPipeRow(lines[i++], false))
-      pushTable(rows[0], rows.slice(1))
+      pushTable(rows[0], rows.slice(1), false, linesOf(rows.map((_, k) => start + k + 1)))
       continue
     }
     if (mode === 'input' && isCsvLine(line) && i + 1 < lines.length && isCsvLine(lines[i + 1])) {
       const rows: string[][] = []
+      const start = i
       while (i < lines.length && isCsvLine(lines[i])) rows.push(splitCsvLine(lines[i++]))
-      pushTable(rows[0], rows.slice(1))
+      pushTable(rows[0], rows.slice(1), false, linesOf(rows.map((_, k) => start + k + 1)))
       continue
     }
     if (mode === 'input' && FIELD.test(trimmed)) {

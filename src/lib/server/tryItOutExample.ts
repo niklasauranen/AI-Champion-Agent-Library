@@ -12,6 +12,7 @@ import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 import { AgentIdSchema, PROMPTS_DIR } from './tryItOutPrompts'
 import type { TryItOutExample } from '../tryItOutExample'
+import { inputLayout, sectionKind } from '../inputFormat'
 
 export const EXAMPLE_FILE = 'example.yaml'
 /** The jobs API upload cap (MAX_UPLOAD_BYTES): an example must be something a visitor could submit. */
@@ -35,9 +36,12 @@ const ExampleSchema = z
     result: FileName.optional(),
     // Required with a result: the panel must say where a saved result came from (helper, model run, ...).
     result_label: z.string().trim().min(1).max(200).optional(),
+    // `## ` sections of the file an upload may leave out (the upload format check, src/lib/inputFormat.ts).
+    optional_sections: z.array(z.string().trim().min(1).max(100)).min(1).max(20).optional(),
   })
   .strict()
   .refine((e) => !e.result || e.result_label, { message: 'result_label is required when result is set', path: ['result_label'] })
+  .refine((e) => !e.optional_sections || e.file, { message: 'optional_sections needs a file', path: ['optional_sections'] })
 
 async function readCapped(dir: string, name: string): Promise<string> {
   const buf = await readFile(join(dir, name))
@@ -73,10 +77,17 @@ export async function loadTryItOutExample(agentId: string, promptsDir: string = 
   }
   const e = parsed.data
   const labels = { task: e.task_label, file: e.file_label, hint: e.hint, placeholder: e.task_placeholder }
+  const file = e.file ? { name: e.file, text: await readCapped(dir, e.file) } : null
+  if (file && e.optional_sections) {
+    const kinds = inputLayout(file.text).flatMap((s) => (s.name === null ? [] : [sectionKind(s.name)]))
+    const unknown = e.optional_sections.filter((name) => !kinds.includes(sectionKind(name)))
+    if (unknown.length) throw new Error(`invalid ${where}: optional_sections: not a ## section of ${e.file}: ${unknown.join(', ')}`)
+  }
   return {
     task: e.task,
-    file: e.file ? { name: e.file, text: await readCapped(dir, e.file) } : null,
+    file,
     result: e.result ? { label: e.result_label!, text: await readCapped(dir, e.result) } : null,
     ...(e.task_label || e.file_label || e.hint || e.task_placeholder ? { labels: Object.fromEntries(Object.entries(labels).filter(([, v]) => v)) } : {}),
+    ...(e.optional_sections ? { optionalSections: e.optional_sections } : {}),
   }
 }
