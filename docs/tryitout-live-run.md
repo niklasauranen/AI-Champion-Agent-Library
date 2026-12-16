@@ -66,9 +66,9 @@ npx tsx scripts/smoke-pi-runner.ts --proxy-host aic-agent-library   # optional
 Run:
 
 ```bash
-npx tsx scripts/tryout-run.ts --plan 25-01 --agent demo-rfi-triage \
-  --task "Triage the attached RFI" \
-  --file data/tryitout-prompts/demo-rfi-triage/sample-rfi.txt \
+npx tsx scripts/tryout-run.ts --plan 25-01 --agent rfi-generation-from-findings \
+  --task "Draft one RFI per finding in the attached table" \
+  --file data/tryitout-prompts/rfi-generation-from-findings/sample-findings.txt \
   --label synthetic --base-url http://127.0.0.1:3000 --origin http://localhost:3000
 ```
 

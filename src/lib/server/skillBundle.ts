@@ -4,7 +4,7 @@
 // The skill download of an agent (docs/skill-download.md): a zip with the agent's skill folder in the Agent Skills
 // layout, so it can be used outside this site by any agent that reads files:
 //   <slug>/SKILL.md                 the instructions, as Try It Out uses them
-//   <slug>/examples/...             the synthetic example input and, if saved, the expected result
+//   <slug>/examples/...             the synthetic example input and, if saved, its result (answer key or recorded run)
 //   <slug>/scripts/<helper>.mjs     the agent's deterministic helper, one file, plain `node` (only agents with one)
 //   <slug>/README.md                what is in the folder and what to run before and after the skill
 //   <slug>/LICENSE-DDC.txt          the DDC MIT licence, for skills that adapt a DDC skill

@@ -12,6 +12,6 @@
 
 ## Expectations
 
-`/health` 200 json; `/` 302 to /catalog; `/catalog` (also `?q=sql`, `?page=999`, `?kind=bogus`) 200 html; `/agents/hvac-load-calculator` 200; `/agents/does-not-exist` 404; `/compare` 404 unless `AGENT_COMPARE`; `/mcp-test` 404 unless `MCP_TESTER`; `/api/search?q=x` 200 json; `POST /api/mcp-generate` 404 unless `MCP_GENERATOR` (then a 200 zip for a tiny OpenAPI document); `GET /api/mcp-test/runs` 404 off, 405 on (the route is POST-only).
+`/health` 200 json; `/` 302 to /catalog; `/catalog` (also `?q=sql`, `?page=999`, `?kind=bogus`) 200 html; `/agents/airo` 200; `/agents/does-not-exist` 404; `/compare` 404 unless `AGENT_COMPARE`; `/mcp-test` 404 unless `MCP_TESTER`; `/api/search?q=x` 200 json; `POST /api/mcp-generate` 404 unless `MCP_GENERATOR` (then a 200 zip for a tiny OpenAPI document); `GET /api/mcp-test/runs` 404 off, 405 on (the route is POST-only).
 
 Loopback only; no paid APIs or external network.

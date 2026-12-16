@@ -30,6 +30,18 @@ App-side MCP proxy (per-lease token, per-job budget, allow-list, size caps) inst
 
 ## 5. How to run
 
+Settings (all read only with `LOCAL_MCP_AGENTS` on):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LOCAL_MCP_LVI_URL` | unset | The LVI-INFO MCP server over HTTP; only `http://127.0.0.1:<port>`, `http://localhost:<port>` or `http://host.containers.internal:<port>` is accepted. Wins over the next one. |
+| `LOCAL_MCP_LVI_STDIO` | unset | The server as a local process: a non-empty JSON array of strings (command and arguments, no shell), for example `["node","server.js"]` |
+| `LOCAL_MCP_JOB_CALL_BUDGET` | 12 | Tool calls one job may make, 1 to 50 |
+| `INGEST_LOCAL_DIR` | `./data/agents-local` | Where ingest reads the local entries |
+| `TRYITOUT_PROMPTS_LOCAL_DIR` | `./data/tryitout-prompts-local` | Where the local agent's skill files are read |
+
+Neither upstream set: the agent page loads, but its tool calls fail. The agent's own entry and skill files are kept locally and are not in the repository.
+
 TODO(36-04): mock mode and real mode commands.
 
 ## 6. Security notes

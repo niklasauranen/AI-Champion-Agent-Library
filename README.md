@@ -12,10 +12,13 @@ The AIC consortium produces AI agents that automate workflows across engineering
 - **Browse** agents by category, LLM, and maturity status
 - **Read** a plain-language summary of what each agent does and when to use it
 - **Inspect** the technical specification (LLM config, tools, human-in-the-loop requirements) when you need the details
-- **See** which fields are tailorable for your environment before you open the GitHub repo
-- **Try out** selected demo agents and find **related agents** on each detail page
+- **See** how each agent works in a flowchart: what goes in, what the AI model does, what fixed-rule tools do around it and what you decide
+- **Try out** the 22 runnable agents on their synthetic example (or your own file) and download the agent as a skill
+- **Run pipelines** that chain agents on one page, with a tool and your approval between the steps (`/pipelines`)
+- Find **related agents** on each detail page
 
-The platform is a discovery tool, not a runtime. Agents live in GitHub; this library helps you find the right one.
+The library is first a discovery tool: agents live in GitHub, and the library helps you find the right one. Try It Out
+and the pipelines run the agents' skills in sandboxed containers so you can see them work before you adopt one.
 
 ---
 
@@ -69,7 +72,7 @@ Catalog search uses local sentence embeddings (`@huggingface/transformers`, no e
 
 ## Adding agents
 
-Drop a YAML file into `data/agents/` and restart the server. The ingest step runs automatically on `npm run dev` and `npm run build`.
+Drop a YAML file into `data/agents/` and restart the server. The ingest step runs automatically on `npm run dev` and `npm run build`. That lists the agent in the catalog; a runnable agent (Try It Out, flowchart, skill download) needs more files, listed in [docs/adding-an-agent.md](docs/adding-an-agent.md).
 
 A minimal agent file looks like this:
 
@@ -118,15 +121,21 @@ Re-running ingest on an existing agent ID updates the record — it never create
 
 ![User journey: browse → filter → read summary → expand details → GitHub](docs/images/user-journey.png)
 
-**Catalog page** (`/catalog`)
-- Cards display each agent's name, summary, category, maturity badge, and tags
-- Three filter dropdowns — **Category**, **Model**, and **Status** — narrow the list instantly without a page reload
+**Catalog page** (`/catalog`, tab "Agent catalog")
+- Cards display each agent's name, summary, category, maturity badge, and tags; the whole card opens the agent, and "Try out" opens its Try It Out panel
+- A search box and three filter dropdowns — **Category**, **Model**, and **Status** — narrow the list without a page reload
 - Pagination handles large catalogs without layout degradation
 
 **Detail page** (`/agents/<slug>`)
 - The executive summary (name, purpose, GitHub link) is visible by default
+- **Try it out** (runnable agents): the example task and synthetic file are prefilled; the unchanged example shows its saved result without a model call, any change runs the agent ([docs/tryitout-example.md](docs/tryitout-example.md))
+- **How this agent works**: the flowchart of the agent ([docs/agent-flowcharts.md](docs/agent-flowcharts.md))
+- **Download** the agent as a skill bundle with its helpers ([docs/skill-download.md](docs/skill-download.md))
 - Click **Technical Specification** to expand LLM config, tools, and system prompt details
-- The **Customization Options** panel lists which fields of the agent are tailorable for your environment
+- The Customize button and **Customization Options** panel are hidden unless `CUSTOMIZATION_UI` is on
+
+**Pipelines** (`/pipelines`, tab "Pipelines")
+- Each card opens a pipeline that runs two or three agents one after another, with a tool hand-over and your approval at each step, and a live flowchart of where the run is ([docs/pipelines.md](docs/pipelines.md))
 
 ### Multi-agent and multi-format hosting (flagged)
 
@@ -135,13 +144,13 @@ Off by default. Set `AGENT_KINDS=on` and re-run `npm run ingest` to host multi-a
 
 ### MCP generator (flagged)
 
-Off by default. Set `MCP_GENERATOR=1` to enable a "Generate MCP" entry in the Customize menu and the `POST /api/mcp-generate` route. The route is rate limited per client and capped on concurrency (`MCP_GENERATOR_RATE_MAX`, `MCP_GENERATOR_RATE_WINDOW_SEC`, `MCP_GENERATOR_MAX_CONCURRENT`; see the environment table). Authors can also run `npm run generate-mcp -- --adapter <openapi|tabular-catalog|sql-ddl|prisma|odata|auto> <input-file> --out <dir>` (works without the flag). It turns an OpenAPI 3.x spec, a tabular catalog header, `CREATE TABLE` DDL (also pg_dump, SQLite and mysqldump output) a Prisma schema or OData `$metadata` (CSDL JSON or EDMX XML) into a Python FastMCP stdio server package with generated tests; schema or spec only, never credentials or data. Details: `docs/mcp-generator.md`.
+Off by default. Set `MCP_GENERATOR=1` to enable a "Generate MCP" entry in the Customize menu (shown only with `CUSTOMIZATION_UI` on as well) and the `POST /api/mcp-generate` route. The route is rate limited per client and capped on concurrency (`MCP_GENERATOR_RATE_MAX`, `MCP_GENERATOR_RATE_WINDOW_SEC`, `MCP_GENERATOR_MAX_CONCURRENT`; see the environment table). Authors can also run `npm run generate-mcp -- --adapter <openapi|tabular-catalog|sql-ddl|prisma|odata|auto> <input-file> --out <dir>` (works without the flag). It turns an OpenAPI 3.x spec, a tabular catalog header, `CREATE TABLE` DDL (also pg_dump, SQLite and mysqldump output) a Prisma schema or OData `$metadata` (CSDL JSON or EDMX XML) into a Python FastMCP stdio server package with generated tests; schema or spec only, never credentials or data. Details: `docs/mcp-generator.md`.
 
 The generated server can be improved by a data-only proposal file written by an external agent session or a person (`--proposals <file>`, `--validate-only` for a review summary, `--context-pack <dir>` to hand an agent the spec, samples, docs and the deterministic baseline, `npm run mcp-propose-eval` to compare baseline and proposal-assisted packages). No model is called by the platform, every proposal passes deterministic gates, and a person reviews the result before it is published. Details: `docs/mcp-generator-proposals.md`.
 
 ### MCP test platform (flagged)
 
-Off by default. Set `MCP_TESTER=1` to enable the `/mcp-test` page, the `POST /api/mcp-test/runs` routes and a Customize menu entry. Authors can score a server from the command line without the flag: `npm run mcp-test -- --list`, `npm run mcp-test -- --subject fake:good`. It runs 12 synthetic cases against an offline mock upstream and writes a report (JSON plus a text summary); no real API or credential is ever used. Real FastMCP servers and the container runner image (`MCP_TESTER_RUNTIME=container`, `Containerfile.mcp-test-runner`) have not been run yet and are listed as pending human. Details: `docs/mcp-test-platform.md` (port fidelity: `docs/mcp-test-port-fidelity.md`).
+Off by default. Set `MCP_TESTER=1` to enable the `/mcp-test` page, the `POST /api/mcp-test/runs` routes and a Customize menu entry (shown only with `CUSTOMIZATION_UI` on as well). Authors can score a server from the command line without the flag: `npm run mcp-test -- --list`, `npm run mcp-test -- --subject fake:good`. It runs 12 synthetic cases against an offline mock upstream and writes a report (JSON plus a text summary); no real API or credential is ever used. Real FastMCP servers and the container runner image (`MCP_TESTER_RUNTIME=container`, `Containerfile.mcp-test-runner`) have not been run yet and are listed as pending human. Details: `docs/mcp-test-platform.md` (port fidelity: `docs/mcp-test-port-fidelity.md`).
 
 ---
 
@@ -149,14 +158,18 @@ Off by default. Set `MCP_TESTER=1` to enable the `/mcp-test` page, the `POST /ap
 
 | Script | What it does |
 |--------|--------------|
-| `npm run dev` | `db:push`, `ingest`, `tryout:configure`, then the Vite dev server (port 5173) |
-| `npm run build` | `db:push`, `ingest`, `tryout:configure`, then `vite build` (see `docs/deploy-runbook.md`) |
+| `npm run dev` | `db:push`, `ingest`, `tryout:configure`, `skills:build`, then the Vite dev server (port 5173) |
+| `npm run build` | `db:push`, `ingest`, `tryout:configure`, `skills:build`, then `vite build` (see `docs/deploy-runbook.md`) |
 | `npm run preview` | `node build` (serve the production build) |
 | `npm run check` | `svelte-kit sync && tsc --noEmit && vitest run`: the one command that must exit 0 |
 | `npm test` | `vitest run` only |
 | `npm run db:push` | `drizzle-kit push`: apply `drizzle/schema.ts` to `db/catalog.db` |
 | `npm run ingest` | Ingest `data/agents/` into SQLite (+ embeddings unless `SEARCH_EMBEDDINGS=off`) |
-| `npm run tryout:configure` | Set `try_it_out_mode` for the demo agents (`demo-rfi-triage` runnable, `hvac-load-calculator` none); run after ingest |
+| `npm run tryout:configure` | Set `try_it_out_mode = 'runnable'` for the agents listed in `scripts/set-try-it-out-mode.ts` (the 22 runnable agents); run after ingest |
+| `npm run validate-entries -- [path]` | Check the consortium metadata of agent entries (all of `data/agents` without a path) |
+| `npm run skills:build` | Build the helper scripts in `skill-helpers/` that the skill download ships (`scripts/build-skill-helpers.ts`; part of `dev` and `build`) |
+| `npm run smoke` | Build and probe the real server under every flag configuration (`docs/smoke-test.md`; not part of `npm run check`) |
+| `npm run bench` | Ingest and search timings (`docs/performance.md`; not part of `npm run check`) |
 | `npm run fixtures:scale` | Write 150 synthetic agent YAMLs to `data/fixtures-scale/` (gitignored); `SCALE_COUNT`, `SCALE_SEED`, `SCALE_OUT_DIR` override |
 | `npm run validate-submission -- <path>` | Check an agent submission folder or file against the format adapters (read-only, works without `AGENT_KINDS`) |
 | `npm run generate-mcp -- --adapter <id> <input> --out <dir>` | MCP generator CLI (works without `MCP_GENERATOR`) |
@@ -172,7 +185,9 @@ Variables are read from the environment (`.env` for local runs and compose). Def
 | `AGENT_KINDS` | off | Feature flag: multi-agent and multi-format hosting (Phase 13) |
 | `AGENT_COMPARE` | off | Feature flag: side-by-side `/compare?agents=a,b` page and compare checkboxes on catalog cards |
 | `UI_SPEC_VIEWER` | off | Feature flag: read-only raw spec viewer on the agent detail page |
-| `UI_DARK_MODE` | off | Feature flag: dark/light theme toggle in the header |
+| `UI_DARK_MODE` | off | Feature flag: dark/light theme toggle in the header; light is the default, dark only after a click |
+| `CUSTOMIZATION_UI` | off | Feature flag: the Customize button and the Customization Options box on agent pages |
+| `TRYITOUT_EXAMPLE_SHORTCUT` | on | `off` makes the unchanged example run the model instead of showing its saved result (`docs/tryitout-saved-example.md`) |
 | `MCPTEST_ALLOW_OPEN_EGRESS` | n/a | Refused: `true` or `1` makes the MCP test runner config throw (the runner never gets egress) |
 | `TRYOUT_STORAGE_PATH` | `./runtime/try-out-sessions` | Storage directory of the legacy `/api/try-out` route (also `TRYOUT_TEMPLATE_PATH`) |
 | `MCP_GENERATOR` | off | Feature flag: Generate MCP panel and `POST /api/mcp-generate` (Phase 14) |
@@ -194,9 +209,7 @@ Flags accept `1`, `true`, `on` or `yes`. Toggling `AGENT_KINDS` (either way) nee
 
 ## Tests
 
-Prerequisite: `src/routes/api/tryitout/jobs/jobs.test.ts` reads a pre-built `./db/catalog.db` that contains `demo-rfi-triage`. On a fresh checkout run `mkdir -p db`, `npm run db:push`, `npm run ingest` and `npm run tryout:configure` first, or that file fails.
-
-`npm run check` is the gate (type check plus the whole Vitest suite, about 2 minutes: 208 files, 2087 tests at the time of writing). Strategy:
+`npm run check` is the gate (type check plus the whole Vitest suite: about 420 files and 4800 tests at the time of writing, 2 to 15 minutes depending on the machine). Strategy:
 
 - Everything runs offline. No test loads an embedding model (`SEARCH_EMBEDDINGS=off` in `vitest.config.ts`), calls OpenAI or talks to a container engine: the container runtime, LLM upstream and MCP servers are replaced by fakes, fake timers and loopback mocks.
 - Component tests (`src/lib/components/**`) run in jsdom; accessibility is checked with axe-core in jsdom (`*.a11y.test.ts`) plus a dependency-free contrast calculator; everything else runs in Node.
@@ -209,16 +222,17 @@ Prerequisite: `src/routes/api/tryitout/jobs/jobs.test.ts` reads a pre-built `./d
 
 | Path | Contents |
 |------|----------|
-| `src/routes/` | SvelteKit pages and APIs: `catalog`, `agents/[slug]`, `login`, `logout`, `health`, `mcp-test`, `api/search`, `api/tryitout/jobs`, `api/try-out`, `api/llm/v1` (proxy), `api/mcp-generate`, `api/mcp-test/runs` |
+| `src/routes/` | SvelteKit pages and APIs: `catalog`, `agents/[slug]` (with `skill.zip` and `agent-card.json`), `pipelines`, `pipelines/[slug]`, `compare`, `admin`, `login`, `logout`, `health`, `mcp-test`, `api/search`, `api/tryitout/jobs`, `api/try-out`, `api/llm/v1` (proxy), `api/mcp-generate`, `api/mcp-test/runs`, `api/local-mcp` (local only) |
 | `src/lib/spec/` | Spec shim: canonical `AgentRecord`, Oracle AgentSpec adapter, multi-format registry and adapters (Phase 13) |
 | `src/lib/server/` | DB singleton, auth and mail, search (`search/`: BM25, embeddings, hybrid, related), Try It Out (`tryitout/`: lease manager, container runtime, LLM proxy, Pi runner), MCP test service (`mcptest/`) |
 | `src/lib/mcpgen/` | MCP generator (adapters, planner, Python emitter, credential scanner) |
 | `src/lib/mcptest/` | MCP test platform (client, mock upstream, fakes, suite, scoring, driver) |
 | `src/lib/components/` | Svelte components and their tests |
 | `src/lib/flags.ts` | Feature flag readers |
-| `scripts/` | CLIs (`ingest`, `set-try-it-out-mode`, `validate-submission`, `generate-mcp`, `mcp-test`), scale-fixture generator, `smoke-pi-runner.ts` and `probe-openai-model.ts` (manual, not in any script) |
+| `scripts/` | CLIs (`ingest`, `set-try-it-out-mode`, `validate-submission`, `validate-entries`, `generate-mcp`, `mcp-test`, `smoke`, `tryout-run`, `smoke-agent`), the agents' helper CLIs (`clash-classify.ts`, `warranty-status.ts`, ...), scale-fixture generator, `smoke-pi-runner.ts` and `probe-openai-model.ts` (manual, not in any script) |
+| `skill-helpers/` | Generated (gitignored): the helper scripts (`*.mjs`) shipped in the skill download, built by `npm run skills:build` |
 | `drizzle/schema.ts` | Tables `agents`, `agent_embeddings`, `agent_kinds` |
-| `data/` | `agents/` (YAML source), `tryitout-prompts/` (per agent: `SKILL.md`, sample, optional `example.yaml`, see `docs/tryitout-example.md`; post-run checks, see `docs/tryitout-post-run-check.md`), `try-out/` |
+| `data/` | `agents/` (YAML source), `tryitout-prompts/` (per agent: `SKILL.md`, synthetic sample, `example.yaml`, `example-result.md`, `flow.yaml`; see `docs/tryitout-example.md`, `docs/agent-flowcharts.md`), `pipelines/` (see `docs/pipelines.md`), `agents-local/` (local MCP entries, `docs/local-mcp-agent.md`), `test-sets/`, `try-out/` |
 | `fixtures/submissions/` | Sample submissions for `validate-submission` |
 | `docs/` | Design docs, research, `deploy-runbook.md`, `dependency-health.md` |
 | `.planning/` | GSD planning state, per-phase plans, verification and human-UAT checklists, autonomous-run decisions |
@@ -315,7 +329,7 @@ Other env vars the container respects: `PORT` (default `3000`),
 ### Trying out an agent
 
 Agents configured with `try_it_out_mode = 'runnable'` show the runnable Try it out panel.
-The build configures the `demo-rfi-triage` agent for this mode. Opening a runnable
+The build configures the 22 agents listed in `scripts/set-try-it-out-mode.ts` for this mode. Opening a runnable
 agent's page warms a per-session Pi container (from the generic `pi-runner` image).
 A user supplies a task and an optional text file; jobs run `pi --mode json` inside
 that container, progress (including Pi tool calls) streams to the feed through

@@ -21,27 +21,27 @@ Then start the server (leave it running; open http://127.0.0.1:5173):
 
 ```bash
 CATALOG_DB_PATH=/tmp/aic-demo/catalog.db AUTH_ENABLED=false AGENT_KINDS=1 AGENT_COMPARE=1 \
-UI_SPEC_VIEWER=1 UI_DARK_MODE=1 MCP_GENERATOR=1 MCP_TESTER=1 npx vite dev --host 127.0.0.1
+UI_SPEC_VIEWER=1 UI_DARK_MODE=1 CUSTOMIZATION_UI=1 MCP_GENERATOR=1 MCP_TESTER=1 npx vite dev --host 127.0.0.1
 ```
 
-To check how everything looks with the features **off** (they must look exactly like before), restart the same command without the six flag variables.
+To check how everything looks with the features **off** (they must look exactly like before), restart the same command without the seven flag variables.
 
-Useful pages in the demo data: system agents `example-review-team`, `example-support-swarm`, `example-research-crew`; MCP server `example-weather-mcp`; skill `skill-example`; plain agents `hvac-load-calculator`, `rfi-triage-assistant`, `demo-rfi-triage`.
+Useful pages in the demo data: system agents `example-review-team`, `example-support-swarm`, `example-research-crew`; MCP server `example-weather-mcp`; skill `skill-example`; plain agents `airo` (external link), `warranty-register-check` (runnable, with a tool check), `punch-list-closure-check` (runnable, recorded example result); pipelines `/pipelines/clashes-to-rfis` and `/pipelines/rules-to-mbom`.
 
 ## 1. Phase 2 checkpoint 02-04 (catalog and detail) — the one that blocks marking Phase 2 complete
 
 1. Open `/` : redirects to `/catalog`.
 2. Catalog: cards in a responsive grid; category / model / status filters update the list without a full reload; pagination works; try tablet width (about 768 px) with no horizontal scrolling.
-3. Open any agent: name, purpose, use cases and GitHub link visible; technical details hidden until you expand "Technical Specification"; the customization panel lists tailorable fields.
+3. Open any agent: name, purpose, use cases and GitHub link visible; technical details hidden until you expand "Technical Specification"; with `CUSTOMIZATION_UI` on, the customization panel lists tailorable fields.
 4. `/agents/does-not-exist` shows a friendly 404 page.
 
 ## 2. Search (Phase 3) — see `.planning/phases/03-search/03-HUMAN-UAT.md` items 3 and 4
 
-On `/catalog` type "hvac" fast: list narrows about 200 ms after the last keystroke, the input keeps focus and caret, the page does not jump; URL shows `?q=hvac`; clearing the box restores the list; a nonsense query shows `No agents match "..."`. Try a paraphrase: "how much air does each room need". Use browser back/forward after searching: the box shows the right query.
+On `/catalog` type "warranty" fast: list narrows about 200 ms after the last keystroke, the input keeps focus and caret, the page does not jump; URL shows `?q=warranty`; clearing the box restores the list; a nonsense query shows `No agents match "..."`. Try a paraphrase: "which guarantees are about to run out". Use browser back/forward after searching: the box shows the right query.
 
 ## 3. Customize menu (Phase 4) — `04-HUMAN-UAT.md`
 
-Detail page: "Customize" button on every agent; menu lists Configure fields, Connect your data, Change model (plus "Generate MCP" and "Test MCP servers" with the flags on), the three placeholders show "Coming soon" and no error; Esc closes and returns focus; arrows move; click outside closes; fits on a tablet width.
+Detail page (with `CUSTOMIZATION_UI` on): "Customize" button on every agent; menu lists Configure fields, Connect your data, Change model (plus "Generate MCP" and "Test MCP servers" with the flags on), the three placeholders show "Coming soon" and no error; Esc closes and returns focus; arrows move; click outside closes; fits on a tablet width.
 
 ## 4. Related agents (Phase 11) — `11-HUMAN-UAT.md`
 
@@ -64,7 +64,21 @@ Keyboard walk of catalog and detail (skip link, focus order, visible focus ring,
 
 ## 7. Flags off
 
-Restart without the six flag variables. Catalog, detail, nav and Customize must look exactly as they did before this work, `/compare`, `/mcp-test` and `/api/mcp-generate` must be 404.
+Restart without the seven flag variables. Catalog, detail and nav must look exactly as they did before this work, the Customize button is gone, `/compare`, `/mcp-test` and `/api/mcp-generate` must be 404.
+
+## 7b. Try It Out, flowcharts, pipelines and admin (built after the phases above)
+
+No flag needed. The model is not called for any check here: every runnable agent has a saved example result.
+
+| Feature | Where | What to check |
+|---|---|---|
+| Example and saved result | `/agents/warranty-register-check`, Try it out | Task and file prefilled; "Show example result" shows tables and its label; Run with the example unchanged answers at once with "Saved example result, no model call." above the result and the "Checked by tool" badge |
+| Recorded result | `/agents/punch-list-closure-check`, Try it out | The label says it is a recorded model run, not checked by a tool; no tool badge after Run |
+| Own file | any runnable agent, "My own file" | The file bar shows only the file name; "View uploaded file" shows it as tables; a file with a missing section is flagged before Run |
+| Flowchart | any agent page, "How this agent works" | Readable in light and dark; "Text version" gives the same steps |
+| Skill download | any runnable agent page | The zip has `SKILL.md`, the example and, for agents with a tool, the helper and its instructions |
+| Pipelines | `/pipelines` | The whole card opens the pipeline, the agent links in a card open the agents; on `/pipelines/clashes-to-rfis` the live flowchart follows the run, step 1 with the example answers from its saved result, the review step lets you edit before the RFIs |
+| Admin panel | sign in as an admin (`AUTH_ADMIN_EMAILS`, with auth on and `AUTH_DEV_LOGIN_CODES=true` locally) | "Admin" link; add and remove a user; a removed user is signed out at once |
 
 ## 8. Live Podman checks (Phase 9 and the Phase 15 container run)
 
@@ -73,7 +87,7 @@ Environment note: this machine has 3.7 GB RAM. Run these strictly one at a time 
 Setup once: `systemctl --user enable --now podman.socket`.
 
 1. **Smoke script (about 11 s):** `npx tsx scripts/smoke-pi-runner.ts`. Expect every line `PASS` (`dns` may `SKIP`) and a final `cleanup: 0 smoke containers left`.
-2. **Start the app and warm a container:** `AUTH_ENABLED=false npm run dev -- --host 127.0.0.1`, open http://127.0.0.1:5173/agents/demo-rfi-triage, then `podman ps --filter label=aic.tryitout`.
+2. **Start the app and warm a container:** `AUTH_ENABLED=false npm run dev -- --host 127.0.0.1`, open http://127.0.0.1:5173/agents/warranty-register-check, then `podman ps --filter label=aic.tryitout`.
 3. **Hardening:**
    ```bash
    C=$(podman ps --filter label=aic.tryitout --format '{{.Names}}' | head -1)
@@ -91,7 +105,7 @@ Setup once: `systemctl --user enable --now podman.socket`.
 5. **Hostile archive:** passed live already and covered by automated tests; skip.
 6. **Orphan sweep owner scoping (two servers):**
    ```bash
-   APP_INSTANCE_NAME=owner-a AUTH_ENABLED=false npm run dev -- --port 5173 &    # warm via /agents/demo-rfi-triage
+   APP_INSTANCE_NAME=owner-a AUTH_ENABLED=false npm run dev -- --port 5173 &    # warm via /agents/warranty-register-check
    APP_INSTANCE_NAME=owner-b AUTH_ENABLED=false npm run dev -- --port 5174 &    # warm via the same page on :5174
    podman ps --filter label=aic.tryitout --format '{{.Names}} {{.Labels}}'
    ```

@@ -86,4 +86,4 @@ Notes:
 - Agents 13-20 (Phases 29 and 35): the label of each entry (built on, inspired by, loosely related to) is worded identically in the entry attribution, this file, the inventory and docs/ddc-alignment/<slug>.md; the selection and the rejected candidates are in docs/ddc-agent-candidates.md.
 - Phase 34: labels for agents 1, 5, 8, 9 and 10 are worded identically in each entry, this file and the inventory (own designs; none claims to follow a skill).
 - spooling-and-cutting and d2-code-validation have no DDC counterpart and keep the library repository as their `github_url`.
-- The nine older entries (airo, demo-rfi-triage and seven seed entries) are not adapted from DDC skills.
+- The older entry airo is not adapted from a DDC skill. (The eight early seed and demo entries were removed from the catalog.)

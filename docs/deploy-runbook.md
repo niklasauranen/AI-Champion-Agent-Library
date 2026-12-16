@@ -17,12 +17,13 @@ ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci
 mkdir -p db
 npm run db:push           # drizzle-kit push: creates/updates db/catalog.db (agents, agent_embeddings, agent_kinds)
 npm run ingest            # data/agents/*.yaml -> SQLite (+ embeddings, see below)
-npm run tryout:configure  # sets try_it_out_mode: demo-rfi-triage = runnable, hvac-load-calculator = none
+npm run tryout:configure  # sets try_it_out_mode = runnable for the 22 agents in scripts/set-try-it-out-mode.ts
+npm run skills:build      # skill-helpers/*.mjs for the skill download
 npx vite build            # server bundle in build/
 node --env-file=.env build # production server (PORT, default 3000)
 ```
 
-`npm run build` runs `db:push`, `ingest`, `tryout:configure` and `vite build` in that order. `tryout:configure` fails if the two slugs are missing, so run it after `ingest`.
+`npm run build` runs `db:push`, `ingest`, `tryout:configure`, `skills:build` and `vite build` in that order. `tryout:configure` fails if a listed slug is missing from the catalog, so run it after `ingest`.
 
 ### Ingest and embeddings
 
@@ -43,7 +44,7 @@ Defaults are read from the code. "unset" means the feature is off or the value c
 | `AGENT_KINDS` | off | Multi-agent and multi-format hosting (kind badge, Type filter, `?kind=`, system detail page). Needs a re-ingest. Toggling it in either direction also needs a re-ingest for the semantic search leg: embedding hashes include the kind text, so stale vectors are rebuilt only by ingest. |
 | `AGENT_COMPARE` | off | Side-by-side comparison: `/compare?agents=a,b` (404 when off) and compare checkboxes on catalog cards. Read at request time; no re-ingest. |
 | `UI_SPEC_VIEWER` | off | Read-only raw spec viewer on the agent detail page (`/agents/[slug]`). Text is escaped, never rendered as HTML. |
-| `UI_DARK_MODE` | off | Dark/light theme toggle in the header and the dark palette. |
+| `UI_DARK_MODE` | off | Dark/light theme toggle in the header and the dark palette. Light is the default; dark applies only after a click, never from the device setting. |
 | `MCP_GENERATOR` | off | "Generate MCP" panel and `POST /api/mcp-generate`. The CLI works without it. |
 | `MCP_GENERATOR_RATE_MAX`, `MCP_GENERATOR_RATE_WINDOW_SEC`, `MCP_GENERATOR_MAX_CONCURRENT` | `20`, `600`, `2` | Abuse limits of `POST /api/mcp-generate` (D-465): requests per client address per window, and simultaneous generations. `0` disables a limit. Over a limit the route answers 429 `{ message }` with `Retry-After`. In-memory, per process. Behind a reverse proxy every client may share one address; size the limits for that. |
 | `CUSTOMIZATION_UI` | off | The Customize button and the Customization Options box on agent pages. Hidden while off (not to be implemented soon); with it on, both show as before. The MCP generator and tester entries live in the Customize menu, so they need it on too. |
@@ -95,6 +96,9 @@ Defaults are read from the code. "unset" means the feature is off or the value c
 | `APP_INSTANCE_NAME` | `aic-agent-library` in `podman-compose.yml` (container hostname if unset elsewhere) | Owner label (`aic.owner`) on every runner container. The start-up orphan sweep removes only same-owner leftovers. Set a stable value such as `aic-prod`; the compose file does not set it yet. |
 | `TRYITOUT_WORK_DIR` | `./.tryitout-work` (image `/app/runtime/tryitout-work`) | Job working files |
 | `TRYITOUT_PROMPTS_DIR` | `./data/tryitout-prompts` | Agent skill/prompt files (shipped in the image) |
+| `TRYITOUT_EXAMPLE_SHORTCUT` | on | Only `off`, `0`, `false` or `no` turns it off: then the unchanged example runs the model instead of showing its saved result (`docs/tryitout-saved-example.md`) |
+| `PIPELINES_DIR` | `./data/pipelines` | Pipeline definitions (`docs/pipelines.md`) |
+| `SKILL_HELPERS_DIR` | `./skill-helpers` | Helper scripts bundled in the skill download (`docs/skill-download.md`) |
 | `TRYOUT_STORAGE_PATH`, `TRYOUT_TEMPLATE_PATH` | `./runtime/try-out-sessions`, `./data/try-out/prompt-template.txt` | Legacy `/api/try-out` route |
 | `XDG_RUNTIME_DIR` | set by the host session | Required and non-empty for Compose; locates the deployment user's rootless Podman socket on the host |
 
@@ -112,6 +116,11 @@ API error bodies are JSON with a `message` field (D-461). An unexpected server e
 | `MCPTEST_MEMORY_MB` | 1024 (runner default) | Passed as `PI_RUNNER_MEMORY_MB` |
 | `MCPTEST_ALLOW_OPEN_EGRESS` | n/a | Setting it to `true` or `1` makes the config throw: the runner never gets egress |
 | `MCPTEST_IN`, `MCPTEST_OUT`, `MCPTEST_PKG_ROOT` | set by the platform | In-container driver only; do not set by hand |
+| `MCPTEST_DRIVER_ROOT` | the app root | Where the driver files are found when the default lookup fails |
+
+### Local MCP agent (local only, `LOCAL_MCP_AGENTS=1`)
+
+`INGEST_LOCAL_DIR` (`./data/agents-local`), `TRYITOUT_PROMPTS_LOCAL_DIR` (`./data/tryitout-prompts-local`), `LOCAL_MCP_LVI_URL` or `LOCAL_MCP_LVI_STDIO`, `LOCAL_MCP_JOB_CALL_BUDGET`: see `docs/local-mcp-agent.md`.
 
 ### Scripts only
 
@@ -197,7 +206,7 @@ Notes from the files:
 - A release-specific Pi runner image built by `deploy.sh` in the deployment user's image storage; Podman socket enabled for that same user. No production dependency on `latest`.
 - `OPENAI_API_KEY` set in `.env` (stays in the app; containers get a per-lease token and call the proxy).
 - `npx tsx scripts/smoke-pi-runner.ts` (add `--proxy-host aic-agent-library` once the app is up) shows which `PI_RUNNER_FS_MODE` the host supports. It starts containers: run it only on the intended host.
-- Only agents with `try_it_out_mode = 'runnable'` show the panel; `tryout:configure` sets that for `demo-rfi-triage`. If the engine is unreachable the job falls back to the direct model call (`PI_FALLBACK_ENABLED`).
+- Only agents with `try_it_out_mode = 'runnable'` show the panel; `tryout:configure` sets that for the 22 agents in `scripts/set-try-it-out-mode.ts`. If the engine is unreachable the job falls back to the direct model call (`PI_FALLBACK_ENABLED`).
 - Job metadata is in memory; job links do not survive a restart.
 - With `AGENT_KINDS` on, the job routes (403) and the prompt loaders refuse non-agent kinds.
 

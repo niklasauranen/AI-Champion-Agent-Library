@@ -35,7 +35,7 @@ npm run validate-entries -- data/agents/<slug>.yaml
 | `data/tryitout-prompts/<slug>/sample-<name>.txt` | Synthetic sample input. The name must match `sample-*.txt` and the first line must say it is synthetic (checked by `src/lib/server/tryItOutExample.test.ts`). |
 | `data/tryitout-prompts/<slug>/example.yaml` | Default `task` and `file`, optionally `result` and `result_label`. Every prompt folder must have one. See [tryitout-example.md](tryitout-example.md). |
 | `data/tryitout-prompts/<slug>/flow.yaml` | The "How this agent works" flowchart on the agent page, in plain words: input, 2 to 4 model steps, output, review, and text for each tool step the agent has (checked against the code). See [agent-flowcharts.md](agent-flowcharts.md). |
-| `data/tryitout-prompts/<slug>/example-result.md` | Optional: the expected result for the sample. It turns on "Show example result" and serves as the answer key in section 4. Write it from the skill's output format, check it with the helper, and never present it as a model run. |
+| `data/tryitout-prompts/<slug>/example-result.md` | The saved result for the unchanged example: "Show example result", and Run answers from it without a model call. With a helper, it is the answer key in section 4: write it from the skill's output format, check it with the helper, and never present it as a model run. Without a helper, record one model run on the unchanged example and save its `result.md` as it came out, after a person has read it against the skill. Name `result` and a `result_label` that says which in `example.yaml` ([tryitout-saved-example.md](tryitout-saved-example.md)). Every runnable agent has one today. |
 | `scripts/set-try-it-out-mode.ts` | Add `{ slug: '<slug>', mode: 'runnable', url: null, taskTemplate: null }` to `UPDATES`. |
 | `scripts/set-try-it-out-mode.gaps.test.ts` | Add the slug to the hard-coded lists (seeded slugs and the expected results in declared order); they fail otherwise. |
 
@@ -61,12 +61,13 @@ What makes the agent's output checkable instead of taken on trust. The existing 
 | `scripts/ddc-alignment.<slug>.test.ts` | Keeps SKILL.md, sample, entry, spec and `example-result.md` consistent. Read the key from `example-result.md`; do not copy it into the test. |
 | `scripts/smoke/profiles.ts` | A profile (`tableProfile({...})` when there is a helper) so `scripts/smoke-agent.ts --agent <slug>` and the LLM judge work; `scripts/smoke-agent.test.ts` then covers it. See [tryitout-live-run.md](tryitout-live-run.md). |
 | `src/lib/server/tryitout/postRunCheck.ts` | Recommended: add the helper to `HELPER_CHECKS` (a `runCli(input, result)` helper) or `POST_RUN_CHECKS` (anything else), so every run gets the "Checked by tool" badge and a check report in the download. Keep the check logic in `src/lib/`, not in `scripts/`. See [tryitout-post-run-check.md](tryitout-post-run-check.md). |
-| `src/lib/skillHelpers.ts` | With a helper: add it to `SKILL_HELPERS` (what to run before and after the skill), so the skill download ships the helper and says how to use it. See [skill-download.md](skill-download.md). |
+| `src/lib/server/tryitout/rowReference.ts` | With a tool check: add the agent to `ROW_REFERENCES`, so the run instruction names every item the result must cover and the gap fill can put missed items back. See [tryitout-post-run-check.md](tryitout-post-run-check.md). |
+| `src/lib/skillHelpers.ts` | With a helper: add it to `SKILL_HELPERS` (what to run before and after the skill), so the skill download ships the helper and says how to use it. `npm run skills:build` (part of `dev` and `build`) bundles it into `skill-helpers/<helper>.mjs`. See [skill-download.md](skill-download.md). |
 
 ## 5. Check it
 
 ```bash
-npm run ingest && npx tsx scripts/set-try-it-out-mode.ts
+npm run ingest && npx tsx scripts/set-try-it-out-mode.ts && npm run skills:build
 bash scripts/check-ddc-decoupling.sh
 npm run check
 ```
@@ -75,6 +76,6 @@ With a key, calibrate and run the judge once (`--calibrate` first), as described
 
 ## Rules
 
-- No customer, consortium or confidential data in any entry, prompt, sample or result; samples are synthetic and labelled.
+- No customer, consortium or confidential data in any entry, prompt, sample or result; samples are synthetic and labelled. Scan new files for the project's list of confidential names before they are committed; a recorded result is model output and needs the same scan.
 - Never commit keys or `.env` files.
 - Put new tests in new files. `src/lib/mcptest/criteria.test.ts` fails when a test file that existed at its baseline is modified; if one must change, it needs an `EXEMPT` entry with the reason.

@@ -1,7 +1,7 @@
 // Try It Out run harness: submit a job to a running app, poll, download the artifact,
 // read token usage and append the run to the spend ledger (.planning/spend-log.md).
 //
-// Usage: npx tsx scripts/tryout-run.ts --plan 25-01 --agent demo-rfi-triage --task "..." \
+// Usage: npx tsx scripts/tryout-run.ts --plan 25-01 --agent rfi-generation-from-findings --task "..." \
 //          --file path/to/input.txt --label synthetic [--base-url http://127.0.0.1:3000]
 // Exit codes: 0 ok, 1 job failed, 2 usage error, 3 budget refusal, 4 timeout, 5 HTTP/transport error.
 

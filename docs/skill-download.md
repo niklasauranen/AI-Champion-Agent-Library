@@ -6,7 +6,7 @@ agent that reads files (Claude Code, Pi, ...):
 
 ```
 <slug>/SKILL.md              the instructions, exactly as Try It Out uses them
-<slug>/examples/             the synthetic example input and, if saved, the expected result
+<slug>/examples/             the synthetic example input and its saved result (an answer key or a recorded model run; its README line says which)
 <slug>/scripts/<helper>.mjs  the agent's deterministic helper (agents with one), one file, plain `node` 18+
 <slug>/README.md             what the files are and what to run before and after the skill
 <slug>/LICENSE-DDC.txt       the DDC MIT licence, for skills that adapt a DDC skill

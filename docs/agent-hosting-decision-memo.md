@@ -1,6 +1,6 @@
 # Decision memo: hosting more agent types in the catalog
 
-Status: research output (Phase 12), recommendations only, nothing implemented. Research date and web sources: accessed 2026-10-12. Addressed to Ville and to the Phase 13 implementer.
+Status: research output (Phase 12), recommendations only, nothing implemented at the time. Since then Phase 13 implemented the multi-format adapters behind `AGENT_KINDS` (`docs/phase13-adapters.md`). Research date and web sources: accessed 2026-10-12. Addressed to Ville and to the Phase 13 implementer.
 
 ## 1. Context and decision requested
 

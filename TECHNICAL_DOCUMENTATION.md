@@ -20,7 +20,9 @@
 12. [Configuration Files](#configuration-files)
 13. [Adding a New Agent Spec Format](#adding-a-new-agent-spec-format)
 
-Added after v0.1: [Feature flags](#feature-flags), [Search](#search), [Authentication](#authentication), [Try It Out](#try-it-out), [Deploy](#deploy), [MCP Generator](#mcp-generator-flagged-phase-14), [MCP Test Platform](#mcp-test-platform-flagged-phase-15).
+Added after v0.1: [Feature flags](#feature-flags), [Search](#search), [Authentication](#authentication), [Try It Out](#try-it-out), [Pipelines](#pipelines), [Deploy](#deploy), [MCP Generator](#mcp-generator-flagged-phase-14), [MCP Test Platform](#mcp-test-platform-flagged-phase-15).
+
+Sections 1 to 13 describe the original core; where the app has moved on, the section says so and points to the current document.
 
 ---
 
@@ -111,23 +113,37 @@ src/
 │   ├── flags.ts                         # AGENT_KINDS, MCP_GENERATOR, MCP_TESTER, UI_SPEC_VIEWER readers (AGENT_COMPARE, UI_DARK_MODE re-exported)
 │   ├── a11y/                            # contrast calculator (test support)
 │   ├── components/                      # + SearchBar, CustomizeMenu, TryItOutPanel, RelatedAgents,
-│   │                                    #   KindBadge, SystemMembers, GenerateMcpPanel, McpTestPanel
+│   │                                    #   KindBadge, SystemMembers, GenerateMcpPanel, McpTestPanel,
+│   │                                    #   ResultView, FileBar, InputFormatCheck, AgentFlowchart,
+│   │                                    #   PipelineRunner, PipelineFlowchart, LibraryTabs, ThemeToggle, SpecViewer
+│   ├── agentFlow.ts, pipeline/          # agent flowcharts (Mermaid), pipeline hand-overs and live flowchart
+│   ├── resultMarkdown.ts, xlsx.ts       # result view parser (tables, records, chips) and the Excel export
+│   ├── inputFormat.ts, inputTemplate.ts # upload preview and format check, empty input templates
+│   ├── checks/, rowFill.ts              # shared check engine, row anchor and gap fill
+│   ├── <area>/                          # tested helper code per agent: warranty, procurement, delivery, bms,
+│   │                                    #   carbon, qto, clash, ebom, rules, sourcing, spooling
+│   ├── skillHelpers.ts, handoff.ts      # what the skill download ships; agent-to-agent hand-overs
 │   ├── spec/                            # + registry, scan, security, kinds, formats/ (Phase 13 adapters)
 │   ├── server/
 │   │   ├── auth*.ts, mail.ts, brevo.ts, smtp.ts   # passwordless sign-in
 │   │   ├── search/                      # BM25, embedder, hybrid RRF, related agents
-│   │   ├── tryitout/                    # lease manager, container runtime, LLM proxy, Pi runner
+│   │   ├── tryitout/                    # lease manager, container runtime, LLM proxy, Pi runner,
+│   │   │                                #   post-run checks, row references, saved-example shortcut
+│   │   ├── pipelines.ts, skillBundle.ts, agentCard.ts   # pipeline loader, skill.zip, A2A card
 │   │   ├── mcptest/                     # run store, container run, service for the MCP tester
 │   │   └── tryItOut*.ts, try-out*.ts    # direct-model job backend and legacy /api/try-out
 │   ├── mcpgen/                          # MCP generator
 │   ├── mcptest/                         # MCP test platform
 │   └── testing/                         # axe helper, fake job API
 └── routes/
-    ├── login, logout, health, mcp-test
-    └── api/ search, tryitout/jobs, try-out, llm/v1/chat/completions, mcp-generate, mcp-test/runs
-scripts/                                 # ingest, set-try-it-out-mode, validate-submission, generate-mcp,
-                                         # mcp-test, fixtures/generate-scale, smoke-pi-runner, probe-openai-model
-data/                                    # agents/, tryitout-prompts/, try-out/
+    ├── login, logout, health, mcp-test, admin, compare, pipelines, pipelines/[slug]
+    ├── agents/[slug]/skill.zip, agents/[slug]/agent-card.json
+    └── api/ search, tryitout/jobs, try-out, llm/v1/chat/completions, mcp-generate, mcp-test/runs, local-mcp
+scripts/                                 # ingest, set-try-it-out-mode, validate-submission, validate-entries,
+                                         # generate-mcp, mcp-test, smoke, tryout-run, smoke-agent, the agents'
+                                         # helper CLIs, fixtures/generate-scale, smoke-pi-runner, probe-openai-model
+skill-helpers/                           # generated, gitignored: helper scripts for the skill download (npm run skills:build)
+data/                                    # agents/, tryitout-prompts/, pipelines/, agents-local/, test-sets/, try-out/
 ```
 
 ---
@@ -321,17 +337,19 @@ Load function accepts URL search params: `page`, `category`, `llm`, `maturity`, 
 
 `src/routes/agents/[slug]/+page.svelte`
 
-- Two-column desktop layout: `lg:grid-cols-[2fr_1fr]`
-- Left column: executive summary, tags, GitHub link, TechAccordion
-- Right column: CustomizationPanel (sticky)
+- Executive summary, tags, GitHub link, skill download, the Try It Out panel (runnable agents), the "How this agent works" flowchart, TechAccordion and related agents
+- The Customize button and the CustomizationPanel are rendered only with `CUSTOMIZATION_UI` on (`data.customizationUi`)
+
+### `GET /pipelines`, `GET /pipelines/[slug]`
+`src/routes/pipelines/` with `src/lib/server/pipelines.ts`: the pipeline list (cards that open the pipeline) and one pipeline page with `PipelineRunner`. See [docs/pipelines.md](docs/pipelines.md).
 
 ---
 
 ## Components
 
 ### AgentCard
-**Props:** `{ slug, title, summary, category, maturityStatus, tags }`
-Renders a card link to the agent detail page. Maturity badge is color-coded. Shows first 3 tags. Hover and focus ring states.
+**Props:** `{ agent, compare }` (the agent's slug, title, summary, category, maturity, tags and Try It Out mode; the optional compare checkbox state)
+The whole card opens the agent detail page (the "View details" link stretched over the card); "Try out" for runnable agents and the compare checkbox sit above it. Maturity badge is color-coded. Shows first 3 tags. Hover and focus ring states.
 
 ### FilterBar
 **Props:** filter options arrays + selected value strings + change/clear callbacks
@@ -347,7 +365,9 @@ Native `<details>`/`<summary>` element — collapsed by default (no `open` attri
 
 ### CustomizationPanel
 No props — imports `TAILORABLE_FIELDS` directly from config.
-Renders a static list of 4 tailorable fields with labels, descriptions, and "Customizable" badges. Placeholder for Phase 4 wizard flows.
+Renders a static list of 4 tailorable fields with labels, descriptions, and "Customizable" badges. Placeholder for Phase 4 wizard flows. Hidden unless `CUSTOMIZATION_UI` is on.
+
+The later components (Try It Out panel, result view, flowcharts, pipeline runner, theme toggle) are documented with their features: [docs/tryitout-example.md](docs/tryitout-example.md), [docs/agent-flowcharts.md](docs/agent-flowcharts.md), [docs/pipelines.md](docs/pipelines.md).
 
 ---
 
@@ -371,7 +391,7 @@ Renders a static list of 4 tailorable fields with labels, descriptions, and "Cus
 | `src/routes/agents/detail.test.ts` | Single agent query, 404 on unknown slug, JSON deserialization |
 | `scripts/ingest.test.ts` | Fixture ingestion, idempotency, skip on malformed, `last_ingested_at` updates |
 
-The table above lists the original core tests. The suite now covers every module with colocated `*.test.ts` files (208 files, 2087 tests; `npm run check` is the gate). Strategy:
+The table above lists the original core tests. The suite now covers every module with colocated `*.test.ts` files (about 420 files and 4800 tests at the time of writing; `npm run check` is the gate). Strategy:
 
 - **Offline by construction.** Embeddings are off in tests (`SEARCH_EMBEDDINGS=off` in `vitest.config.ts`); OpenAI, the container engine and MCP servers are replaced by fakes (`runtimeFake.ts`, `embedder.fake.ts`, `src/lib/mcptest/fake/`, a loopback mock upstream). Timeouts are generous (30 s) because the full run is CPU-starved.
 - **Accessibility:** `*.a11y.test.ts` files run axe-core in jsdom; `src/lib/a11y/contrast.test.ts` enforces token contrast pairs.
@@ -396,12 +416,13 @@ npm test -- --watch       # watch mode
 npm run dev
 #  1. drizzle-kit push                    apply schema changes to db/catalog.db
 #  2. tsx scripts/ingest.ts               ingest data/agents/*.yaml (+ embeddings) into SQLite
-#  3. tsx scripts/set-try-it-out-mode.ts  demo agents' try_it_out_mode
-#  4. vite dev                            dev server on :5173 with HMR
+#  3. tsx scripts/set-try-it-out-mode.ts  try_it_out_mode = runnable for the 22 runnable agents
+#  4. tsx scripts/build-skill-helpers.ts  skill-helpers/*.mjs for the skill download
+#  5. vite dev                            dev server on :5173 with HMR
 
 # Production
 npm run build
-#  steps 1-3 as above, then vite build: bundle to build/ (client + Node.js server)
+#  steps 1-4 as above, then vite build: bundle to build/ (client + Node.js server)
 
 npm run preview           # node build
 ```
@@ -412,7 +433,7 @@ Environment variables: the complete table with defaults (flags, auth, Try It Out
 
 ### npm scripts
 
-`dev`, `build`, `preview`, `test`, `check`, `ingest`, `fixtures:scale`, `validate-submission`, `generate-mcp`, `mcp-test`, `tryout:configure`, `db:push` (definitions in `package.json`; descriptions in README "npm scripts").
+`dev`, `build`, `preview`, `test`, `check`, `ingest`, `fixtures:scale`, `validate-submission`, `validate-entries`, `generate-mcp`, `mcp-test`, `mcp-propose-eval`, `tryout:configure`, `skills:build`, `smoke`, `bench`, `db:push` (definitions in `package.json`; descriptions in README "npm scripts").
 
 ---
 
@@ -425,9 +446,11 @@ Defined in `src/lib/flags.ts` (plain `process.env`, read at call time; truthy va
 | `AGENT_KINDS` | multi-format ingest, `agent_kinds` reads, kind badge, Type filter, `?kind=`, system detail page, kind checks in Try It Out routes |
 | `AGENT_COMPARE` | `/compare` route (404 when off, loader in `src/routes/compare/+page.server.ts`, helpers in `src/lib/compare.ts`) and the compare checkboxes on catalog cards; with `AGENT_KINDS` on the compare rows add kind and framework and use `effectiveTryItOutMode` |
 | `UI_SPEC_VIEWER` | `specViewer` key in the `/agents/[slug]` load data and the `SpecViewer` component (escaped text only) |
-| `UI_DARK_MODE` | theme toggle in the layout header and the dark palette (`src/lib/themeFlag.ts`) |
+| `UI_DARK_MODE` | theme toggle in the layout header and the dark palette (`src/lib/themeFlag.ts`); light is the default |
+| `CUSTOMIZATION_UI` | the Customize button and menu and the Customization Options box on agent pages (`customizationUi` load key) |
 | `MCP_GENERATOR` | `POST /api/mcp-generate`, "Generate MCP" panel |
-| `MCP_TESTER` | `/mcp-test`, `/api/mcp-test/runs*`, Customize entry |
+| `MCP_TESTER` | `/mcp-test`, `/api/mcp-test/runs*`, Customize entry (with `CUSTOMIZATION_UI`) |
+| `LOCAL_MCP_AGENTS` | the local LVI-INFO MCP agent and `/api/local-mcp` (local only, [docs/local-mcp-agent.md](docs/local-mcp-agent.md)) |
 
 Toggling `AGENT_KINDS` requires a re-ingest for the semantic search leg: embedding hashes include the kind text.
 
@@ -442,8 +465,10 @@ swap them:
   used, so there is one accent colour.
 - **Top bar** `header`, `header-text`, `header-muted` and `accent` (`FIXED_HEX`): the navy bar, its peach and pale
   text and the orange rule. They are the same in both themes.
-- **Dark mode** (`UI_DARK_MODE`): `DARK_SWAP` in `src/lib/a11y/contrastDark.ts` gives each named colour its dark value,
-  and `src/app.css` carries the same values in its two dark blocks (`darkTheme.css.test.ts`). The brand scale turns
+- **Dark mode** (`UI_DARK_MODE`): light is the basic theme; dark applies only after the visitor clicks the toggle
+  (cookie `aic_theme`), never from the device setting. `DARK_SWAP` in `src/lib/a11y/contrastDark.ts` gives each named
+  colour its dark value, and `src/app.css` carries the same values in its `html[data-theme="dark"]` block
+  (`darkTheme.css.test.ts`). The brand scale turns
   around: links light teal, primary buttons pale with dark text, panels deep teal. Every colour pair is checked for
   WCAG AA in both themes (`contrast.test.ts`, `contrast.dark.test.ts`). A new named colour needs a `DARK_SWAP` entry
   (`darkTheme.css.test.ts` fails without one).
@@ -462,7 +487,11 @@ Related non-flag switches: `MCP_TESTER_RUNTIME=container`, `SEARCH_EMBEDDINGS=of
 
 ## Try It Out
 
-Modes `none | external | runnable` per agent. Runnable agents use the job API in `docs/job-api-contract.md` (`/api/tryitout/jobs`). Backends: the container-backed Pi runner (`src/lib/server/tryitout/`: `leaseManager`, `runtimeDockerode`, `llmProxy`, `piRunner`, `service`, configured by `runnerConfig.ts` and the `PI_*` variables) with fallback to the direct model call (`tryItOutRunner.ts`, `OPENAI_API_KEY`). The real API key never enters a container; containers call `/api/llm/v1` with a per-lease token. Containers carry the label `aic.owner` (`APP_INSTANCE_NAME`) for the start-up orphan sweep.
+Modes `none | external | runnable` per agent; `npm run tryout:configure` makes the 22 agents in `scripts/set-try-it-out-mode.ts` runnable. Per agent, `data/tryitout-prompts/<slug>/` holds the skill, the synthetic sample, the example and its saved result, and the flowchart text. Around the model run: the example and saved-example shortcut ([docs/tryitout-example.md](docs/tryitout-example.md), [docs/tryitout-saved-example.md](docs/tryitout-saved-example.md)), the upload preview and format check (`src/lib/inputFormat.ts`), the row anchor before the run and the post-run tool check, gap fill and completion after it ([docs/tryitout-post-run-check.md](docs/tryitout-post-run-check.md)), the result view (`ResultView.svelte`) and the skill download ([docs/skill-download.md](docs/skill-download.md)). Runnable agents use the job API in `docs/job-api-contract.md` (`/api/tryitout/jobs`). Backends: the container-backed Pi runner (`src/lib/server/tryitout/`: `leaseManager`, `runtimeDockerode`, `llmProxy`, `piRunner`, `service`, configured by `runnerConfig.ts` and the `PI_*` variables) with fallback to the direct model call (`tryItOutRunner.ts`, `OPENAI_API_KEY`). The real API key never enters a container; containers call `/api/llm/v1` with a per-lease token. Containers carry the label `aic.owner` (`APP_INSTANCE_NAME`) for the start-up orphan sweep.
+
+## Pipelines
+
+`data/pipelines/<slug>/pipeline.yaml` chains runnable agents on one page (`/pipelines/<slug>`): each step is an ordinary Try It Out job, a tool builds the next step's input from the result (`src/lib/pipeline/handovers.ts`), and the user reviews and approves each hand-over. A live flowchart shows where the run is. Details: [docs/pipelines.md](docs/pipelines.md); adding one: [docs/adding-a-pipeline.md](docs/adding-a-pipeline.md).
 
 ## Deploy
 
@@ -536,7 +565,7 @@ No other files need to change.
 
 ---
 
-*Last updated: 2026-10-13 (core sections date from 2026-03-19; later sections added with Phases 3-15)*
+*Last updated: 2026-12-16 (core sections date from 2026-03-19; later sections added with Phases 3-15 and the work after them)*
 
 ## MCP Generator (flagged, Phase 14)
 

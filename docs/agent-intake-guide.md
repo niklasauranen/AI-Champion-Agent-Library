@@ -105,7 +105,19 @@ Copy and send (about 100 words):
 
 > Thanks for offering your agent. Please send the GitHub repository link; we only need config files if the repo is private. Add a short catalog.yaml at the repo root, or reply with: name, one-paragraph description, category, tags, maturity (production, beta or experimental), framework, whether it is a single agent or a multi-agent system (members and how they cooperate), inputs, outputs, required tools or MCP servers, license and a contact. If it needs example data, point to a small synthetic sample and confirm no customer data, keys or .env files are included. If you export an n8n, Flowise or Dify workflow, remove credentials first.
 
-## 7. What happens next, and what we will not do
+## 7. For a runnable agent (Try It Out)
+
+The 22 runnable agents are skills: instructions a model follows on a text input. To make one runnable we need, besides the metadata above:
+
+- **The skill:** a `SKILL.md` with the steps and the exact output format, written so the model treats the task and the file as data, and ending every result with "Draft for engineer review.".
+- **One synthetic sample input** as plain text, about 6 rows, first line saying it is synthetic. No customer or project data.
+- **The example task:** one sentence a user would type for that sample.
+- **How it works, in plain words:** what goes in, the 2 to 4 steps the model does, what comes out and what the engineer decides (this becomes the flowchart).
+- Optional: anything that must be calculated exactly (dates, sums, joins). That becomes a tested helper tool, written by the maintainers.
+
+The maintainers add the rest (the catalog entry details, the example's saved result, checks and tests); see [adding-an-agent.md](adding-an-agent.md).
+
+## 8. What happens next, and what we will not do
 
 - We read text only. We never run or import author code.
 - We do not fetch author-supplied URLs at ingest.
