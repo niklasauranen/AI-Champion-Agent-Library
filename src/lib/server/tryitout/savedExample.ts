@@ -3,7 +3,8 @@
 //
 // The saved-example shortcut (docs/tryitout-saved-example.md): a job whose task and input file are the agent's Try It
 // Out example, unchanged, gets the example's saved result instead of a model call, so showing an example costs no
-// tokens. Only agents whose example.yaml has a `result` (the answer keys their helpers check) take part. The job is
+// tokens. Only agents whose example.yaml has a `result` take part: the answer key its helper checks or, for an agent
+// without a helper, a recorded model run on the example (its result_label says which). The job is
 // otherwise an ordinary job: the result goes into the artifact and the agent's post-run tool check runs on it.
 //
 // "Unchanged" ignores line endings, trailing spaces and blank lines at either end, nothing else. A job submitted with

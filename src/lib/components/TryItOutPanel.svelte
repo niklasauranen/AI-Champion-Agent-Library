@@ -333,7 +333,7 @@
   </button>
   {#if unchangedExample}
     <p class="mt-2 text-xs text-gray-600" data-testid="tryitout-saved-note">
-      Unchanged example: running it shows the saved result and its tool check, without a model call. Change the task or the file to run the agent.
+      Unchanged example: running it shows the saved result, without a model call. Change the task or the file to run the agent.
     </p>
   {/if}
 
@@ -410,6 +410,10 @@
     {:else if resultFiles && resultFiles.texts.length > 0}
       {@const bundle = resultFiles}
       <p class="mt-6 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Result</p>
+      {#if answeredFromExample && example?.result}
+        <!-- The run was the unchanged example: say that this is the saved result and where it came from. -->
+        <p class="mb-2 text-xs text-gray-600" data-testid="tryitout-saved-label">Saved example result, no model call. {example.result.label}</p>
+      {/if}
       {#each bundle.texts as f, i (f.name)}
         <details class="mt-2" open={i === 0}>
           <summary class="cursor-pointer text-sm font-medium text-brand-700">{f.name}</summary>

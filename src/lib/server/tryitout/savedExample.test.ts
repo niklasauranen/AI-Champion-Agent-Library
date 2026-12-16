@@ -24,9 +24,9 @@ describe('savedExampleFor', () => {
     expect(await savedExampleFor('ifc-ebom-compiler', `${ifc.task} please`, ifc.file)).toBeNull()
     expect(await savedExampleFor('ifc-ebom-compiler', ifc.task, ifc.file!.replace('E-01,', 'E-1,'))).toBeNull()
     expect(await savedExampleFor('ifc-ebom-compiler', ifc.task, null)).toBeNull()
-    const punch = example('punch-list-closure-check')
-    expect(punch.result).toBeNull()
-    expect(await savedExampleFor('punch-list-closure-check', punch.task, punch.file)).toBeNull()
+    // Every shipped agent now has a saved result, so the agent without one is a stand-in example.
+    const noResult = async () => ({ task: 'Check it', file: { name: 'sample.txt', text: 'DATA' }, result: null })
+    expect(await savedExampleFor('stand-in', 'Check it', 'DATA', noResult)).toBeNull()
     expect(await savedExampleFor('no-such-agent', 'x', null)).toBeNull()
   })
   it('the rule agent: its notes are the task, so changing one note runs the model', async () => {

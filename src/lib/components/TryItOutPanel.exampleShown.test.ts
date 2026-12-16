@@ -70,6 +70,23 @@ describe('TryItOutPanel: example result after an unchanged-example run', () => {
     expect(shown(container)).toBe(true)
   })
 
+  it('the result of an unchanged-example run says it is the saved result and where it came from; a model run does not', async () => {
+    const label = (c: HTMLElement) => c.querySelector('[data-testid="tryitout-saved-label"]')?.textContent ?? null
+    const saved = render(TryItOutPanel, { props: { agentId: 'ifc-ebom-compiler', example } })
+    await run(saved.container)
+    api.emit!({ status: 'succeeded', events: [ev(SAVED_EXAMPLE_EVENT), ev('agent settled (clean exit)')], error: null })
+    await settle()
+    expect(label(saved.container)).toBe('Saved example result, no model call. Expected result. Not a model run.')
+    saved.unmount()
+
+    const model = render(TryItOutPanel, { props: { agentId: 'ifc-ebom-compiler', example } })
+    await fireEvent.input(model.container.querySelector('#tryitout-task')!, { target: { value: 'Compile it my way' } })
+    await run(model.container)
+    api.emit!({ status: 'succeeded', events: [ev('calling model…'), ev('agent settled (clean exit)')], error: null })
+    await settle()
+    expect(label(model.container)).toBeNull()
+  })
+
   it('the unchanged example that the server ran on the model anyway (shortcut off) keeps it once the feed shows it', async () => {
     const { container } = render(TryItOutPanel, { props: { agentId: 'ifc-ebom-compiler', example } })
     await run(container)

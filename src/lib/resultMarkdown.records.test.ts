@@ -39,12 +39,23 @@ describe('records and folded index in a result', () => {
     expect(parseDocument('Status: DRAFT\nPriority: HIGH\nLocation: L2', 'input').some((b) => b.kind === 'table')).toBe(false)
   })
 
-  it('no shipped example result changes: none has a record of labelled lines', () => {
+  // The RFI agent's example result (a recorded run) is the one made of RFI drafts, the case records are for.
+  const RECORD_EXAMPLES = ['rfi-generation-from-findings']
+
+  it('no other shipped example result changes: none has a record of labelled lines', () => {
     const dir = join(process.cwd(), 'data/tryitout-prompts')
     for (const d of readdirSync(dir)) {
       const f = join(dir, d, 'example-result.md')
-      if (!existsSync(f)) continue
+      if (!existsSync(f) || RECORD_EXAMPLES.includes(d)) continue
       expect(tables(readFileSync(f, 'utf8')).filter((t) => t.header.join() === 'Field,Value'), d).toEqual([])
     }
+  })
+
+  it('the RFI example result shows one record per draft and its index folded', () => {
+    const blocks = parseDocument(readFileSync(join(process.cwd(), 'data/tryitout-prompts/rfi-generation-from-findings/example-result.md'), 'utf8'))
+    const t = blocks.filter((b) => b.kind === 'table')
+    const records = t.filter((b) => b.kind === 'table' && b.record)
+    expect(records).toHaveLength(6)
+    expect(t.filter((b) => b.kind === 'table' && b.fold)).toHaveLength(1)
   })
 })

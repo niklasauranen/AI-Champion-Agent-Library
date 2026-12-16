@@ -4,19 +4,27 @@ When a visitor runs an agent with its example **unchanged**, the job is answered
 Unchanged means the task text and the input file are the ones `example.yaml` ships. The model is not called, so no
 tokens are spent.
 
-This applies only to agents whose `example.yaml` has a `result`. Those are the agents with a deterministic helper:
-their saved result is the answer key the helper checks, so it is exactly what a correct run returns. Agents without
-a saved result always run the model.
+This applies only to agents whose `example.yaml` has a `result`. There are two kinds:
+
+- **Agents with a deterministic helper:** the saved result is the answer key the helper checks, so it is exactly what
+  a correct run returns. Its `result_label` ends "Not a model run."
+- **Agents without a helper:** the saved result is a recorded run of the model on the example (task and file
+  unchanged), copied as it came out and read by a person, but not corrected. Its `result_label` says "A recorded run
+  of the AI model (model, date) on this example input, shown as it came out. Not checked by a tool."
+
+To record or re-record one: run the agent on its unchanged example with the model (`model=always`, see below, or
+before the agent has a saved result), and save the run's `result.md` as `example-result.md`. Re-record after a change
+to the agent's `SKILL.md`, its example task or file, or the model.
 
 ## What the visitor sees
 
-- **Before running:** a note under the Run button: "Unchanged example: running it shows the saved result and its tool
-  check, without a model call. Change the task or the file to run the agent." It disappears as soon as the task or
-  the file changes.
+- **Before running:** a note under the Run button: "Unchanged example: running it shows the saved result, without a
+  model call. Change the task or the file to run the agent." It disappears as soon as the task or the file changes.
 - **The feed:** `example input unchanged: showing the saved example result (no model call, no tokens used)`, then the
   tool check line, then `agent settled (clean exit)`.
-- **The result:** the job is otherwise an ordinary succeeded job. `result.md` is in the artifact, the agent's
-  post-run tool check runs on it (badge "Checked by tool: matches", the report, and `ebom.xlsx` for the E-BOM agent),
+- **The result:** above it, "Saved example result, no model call." and the example's `result_label`, so the
+  visitor sees where the result came from. The job is otherwise an ordinary succeeded job. `result.md` is in the artifact, the agent's
+  post-run tool check, if the agent has one, runs on it (badge "Checked by tool: matches", the report, and `ebom.xlsx` for the E-BOM agent),
   and the download and the result view work as for a model run.
 - **"Show example result":** hidden while the run's result is the saved example (from the moment the unchanged
   example is run, and after a reload, read from the feed line above), since the same result is already shown. A run

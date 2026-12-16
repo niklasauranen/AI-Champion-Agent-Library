@@ -1,4 +1,7 @@
-# Try It Out example for qc-inspection-record-check: the only place its default task and file are named (docs/tryitout-example.md).
+# Try It Out example for qc-inspection-record-check: the only place its default task, file and saved result are named (docs/tryitout-example.md).
 # The task is the one of the agent's latest live-run plan (35-04); the file is the agent's synthetic sample.
+# The result is a recorded run of the model on this task and file (3 Dec 2026), copied as it came out; this agent has no tool that checks it.
 task: Check the attached inspection records for completeness
 file: sample-qc-records.txt
+result: example-result.md
+result_label: A recorded run of the AI model (gpt-4.1-mini, 3 Dec 2026) on this example input, shown as it came out. Not checked by a tool.
