@@ -48,7 +48,7 @@ that also reads a contacts file).
 Then:
 
 1. Check that every agent named is runnable in Try It Out (`tryItOutMode: runnable`, see
-   `scripts/set-try-it-out-mode.ts`). Otherwise the page says so and the run button is off.
+   `scripts/set-try-it-out-mode.ts`: a prompt folder with a `SKILL.md`). Otherwise the page says so and the run button is off.
 2. Check that the first agent's `data/tryitout-prompts/<slug>/example.yaml` has a `file`. It is the pipeline's
    starting data, and its `file_label` and `task_label` label the page's inputs. The task box starts with that
    example's `task`. Every later agent gets its own example `task` as its task text.

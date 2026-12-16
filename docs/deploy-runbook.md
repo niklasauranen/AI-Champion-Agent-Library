@@ -17,13 +17,13 @@ ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci
 mkdir -p db
 npm run db:push           # drizzle-kit push: creates/updates db/catalog.db (agents, agent_embeddings, agent_kinds)
 npm run ingest            # data/agents/*.yaml -> SQLite (+ embeddings, see below)
-npm run tryout:configure  # sets try_it_out_mode = runnable for the 22 agents in scripts/set-try-it-out-mode.ts
+npm run tryout:configure  # sets try_it_out_mode = runnable for every prompt folder with a SKILL.md
 npm run skills:build      # skill-helpers/*.mjs for the skill download
 npx vite build            # server bundle in build/
 node --env-file=.env build # production server (PORT, default 3000)
 ```
 
-`npm run build` runs `db:push`, `ingest`, `tryout:configure`, `skills:build` and `vite build` in that order. `tryout:configure` fails if a listed slug is missing from the catalog, so run it after `ingest`.
+`npm run build` runs `db:push`, `ingest`, `tryout:configure`, `skills:build` and `vite build` in that order. `tryout:configure` fails if an agent with a prompt folder is missing from the catalog, so run it after `ingest`.
 
 ### Ingest and embeddings
 
@@ -206,7 +206,7 @@ Notes from the files:
 - A release-specific Pi runner image built by `deploy.sh` in the deployment user's image storage; Podman socket enabled for that same user. No production dependency on `latest`.
 - `OPENAI_API_KEY` set in `.env` (stays in the app; containers get a per-lease token and call the proxy).
 - `npx tsx scripts/smoke-pi-runner.ts` (add `--proxy-host aic-agent-library` once the app is up) shows which `PI_RUNNER_FS_MODE` the host supports. It starts containers: run it only on the intended host.
-- Only agents with `try_it_out_mode = 'runnable'` show the panel; `tryout:configure` sets that for the 22 agents in `scripts/set-try-it-out-mode.ts`. If the engine is unreachable the job falls back to the direct model call (`PI_FALLBACK_ENABLED`).
+- Only agents with `try_it_out_mode = 'runnable'` show the panel; `tryout:configure` sets that for every agent with a `data/tryitout-prompts/<slug>/SKILL.md`. If the engine is unreachable the job falls back to the direct model call (`PI_FALLBACK_ENABLED`).
 - Job metadata is in memory; job links do not survive a restart.
 - With `AGENT_KINDS` on, the job routes (403) and the prompt loaders refuse non-agent kinds.
 

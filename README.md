@@ -165,7 +165,10 @@ Off by default. Set `MCP_TESTER=1` to enable the `/mcp-test` page, the `POST /ap
 | `npm test` | `vitest run` only |
 | `npm run db:push` | `drizzle-kit push`: apply `drizzle/schema.ts` to `db/catalog.db` |
 | `npm run ingest` | Ingest `data/agents/` into SQLite (+ embeddings unless `SEARCH_EMBEDDINGS=off`) |
-| `npm run tryout:configure` | Set `try_it_out_mode = 'runnable'` for the agents listed in `scripts/set-try-it-out-mode.ts` (the 22 runnable agents); run after ingest |
+| `npm run tryout:configure` | Set `try_it_out_mode = 'runnable'` for every agent with a `data/tryitout-prompts/<slug>/SKILL.md`; run after ingest |
+| `npm run agent:check -- <pack>` | Check an agent pack: one folder with `agent.yaml`, `SKILL.md` and a synthetic sample; writes nothing ([docs/agent-pack.md](docs/agent-pack.md)) |
+| `npm run agent:add -- <pack> [--update]` | Add a checked agent pack as a runnable agent: entry, prompt folder, inventory and gaps rows, golden snapshot |
+| `npm run agent:record -- <slug>` | Record one model run on an agent's unchanged example as its saved result (app running locally, key in `.env`) |
 | `npm run validate-entries -- [path]` | Check the consortium metadata of agent entries (all of `data/agents` without a path) |
 | `npm run skills:build` | Build the helper scripts in `skill-helpers/` that the skill download ships (`scripts/build-skill-helpers.ts`; part of `dev` and `build`) |
 | `npm run smoke` | Build and probe the real server under every flag configuration (`docs/smoke-test.md`; not part of `npm run check`) |
@@ -229,7 +232,7 @@ Flags accept `1`, `true`, `on` or `yes`. Toggling `AGENT_KINDS` (either way) nee
 | `src/lib/mcptest/` | MCP test platform (client, mock upstream, fakes, suite, scoring, driver) |
 | `src/lib/components/` | Svelte components and their tests |
 | `src/lib/flags.ts` | Feature flag readers |
-| `scripts/` | CLIs (`ingest`, `set-try-it-out-mode`, `validate-submission`, `validate-entries`, `generate-mcp`, `mcp-test`, `smoke`, `tryout-run`, `smoke-agent`), the agents' helper CLIs (`clash-classify.ts`, `warranty-status.ts`, ...), scale-fixture generator, `smoke-pi-runner.ts` and `probe-openai-model.ts` (manual, not in any script) |
+| `scripts/` | CLIs (`ingest`, `set-try-it-out-mode`, `agent-pack`, `validate-submission`, `validate-entries`, `generate-mcp`, `mcp-test`, `smoke`, `tryout-run`, `smoke-agent`), the agents' helper CLIs (`clash-classify.ts`, `warranty-status.ts`, ...), scale-fixture generator, `smoke-pi-runner.ts` and `probe-openai-model.ts` (manual, not in any script) |
 | `skill-helpers/` | Generated (gitignored): the helper scripts (`*.mjs`) shipped in the skill download, built by `npm run skills:build` |
 | `drizzle/schema.ts` | Tables `agents`, `agent_embeddings`, `agent_kinds` |
 | `data/` | `agents/` (YAML source), `tryitout-prompts/` (per agent: `SKILL.md`, synthetic sample, `example.yaml`, `example-result.md`, `flow.yaml`; see `docs/tryitout-example.md`, `docs/agent-flowcharts.md`), `pipelines/` (see `docs/pipelines.md`), `agents-local/` (local MCP entries, `docs/local-mcp-agent.md`), `test-sets/`, `try-out/` |
@@ -329,7 +332,7 @@ Other env vars the container respects: `PORT` (default `3000`),
 ### Trying out an agent
 
 Agents configured with `try_it_out_mode = 'runnable'` show the runnable Try it out panel.
-The build configures the 22 agents listed in `scripts/set-try-it-out-mode.ts` for this mode. Opening a runnable
+The build configures every agent with a skill (`data/tryitout-prompts/<slug>/SKILL.md`) for this mode. Opening a runnable
 agent's page warms a per-session Pi container (from the generic `pi-runner` image).
 A user supplies a task and an optional text file; jobs run `pi --mode json` inside
 that container, progress (including Pi tool calls) streams to the feed through

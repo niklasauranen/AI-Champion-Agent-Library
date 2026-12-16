@@ -1,0 +1,73 @@
+# Agent pack: everything the library needs for one agent, in plain words (docs/agent-pack.md).
+# This file is a complete, working example of an invented agent: copy the folder, replace the text, and run
+#   npm run agent:check -- <your folder>
+# until it says "agent pack ready". Lines starting with # are notes and can stay or go.
+
+# The agent's title in the catalog. The slug (folder and URL name) is made from it: toolbox-talk-attendance-check.
+name: Toolbox Talk Attendance Check
+
+# One or two sentences for the catalog card and search: what goes in, what the agent drafts.
+summary: Compares a toolbox talk attendance sheet with the day's crew list and drafts present, absent or not-on-crew per worker with the reason, for the site supervisor to review. Output is a draft.
+
+# Where in the building process the agent works: design, sourcing, manufacturing or site-handover.
+stage: site-handover
+
+# A catalog category: project-management, quality, compliance, sustainability or mechanical (lowercase-with-hyphens).
+category: project-management
+
+# Search words, lowercase-with-hyphens. The stage is added automatically.
+tags:
+  - toolbox-talk
+  - attendance
+  - crew-list
+
+# One sentence: what the agent does, for whom. No | characters (it goes into a table).
+purpose: Reads a toolbox talk attendance sheet and the day's crew list and drafts present, absent or not-on-crew per worker with the reason, for the site supervisor
+
+# What the user gives the agent and what they get back.
+inputs:
+  - "Crew list as CSV text (worker id, name, trade)"
+  - "Attendance sheet as CSV text (worker id, signed)"
+outputs:
+  - "Draft per-worker table (worker, status, reason) and a list of workers to follow up (draft for review)"
+
+# Optional: where real data would come from. The synthetic sample is listed automatically.
+data_sources:
+  - "Intended in a connected setup: the site's crew roster and the signed attendance sheet; not accessible from Try It Out"
+
+# What the agent takes as given.
+assumptions:
+  - "A worker counts as present only when the sheet says signed=yes for their id"
+  - "Ids are matched as exact text; names are copied, never compared"
+
+# What it does not do yet. Each line becomes a row in the library's gaps list. Plain text means a tool gap; write
+# "- gap: ...  type: data" (data, tool or UI) for another kind.
+gaps:
+  - "No signature or photo check: the signed column is taken as written"
+  - gap: "Sample is synthetic (invented workers and ids); real crew lists are personal data and were not used"
+    type: data
+  - "Scoped to about 8 workers per run; larger crews must be batched"
+
+# One line saying the sample is invented.
+sample_label: Invented crew list and attendance sheet; no real workers or project data
+
+# Optional: the label of the agent's input box.
+input_label: Crew list and attendance sheet (text)
+
+# Optional: the agent's repository (https). Leave it out if there is none; the page then has no repository link.
+# github_url: https://github.com/<org>/<repo>
+
+# The example shown in Try It Out: the task text that is prefilled. The file is your sample-*.txt.
+example:
+  task: Compare the attendance sheet with the crew list and draft a status per worker
+
+# The "How this agent works" flowchart, in plain words: what goes in, 2 to 4 short steps the AI model does, what comes
+# out, and who reviews it. Each line at most about 80 characters.
+flow:
+  input: Crew list and toolbox talk attendance sheet
+  steps:
+    - Matches each worker id on the sheet to the crew list
+    - Marks present, absent or not on the crew list
+    - Writes the reason for each status
+  output: Draft status table and a follow-up list
+  review: The site supervisor checks the list and follows up

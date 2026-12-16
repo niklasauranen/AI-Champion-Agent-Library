@@ -1,20 +1,34 @@
 // E3: edge cases of scripts/set-try-it-out-mode.ts not covered by set-try-it-out-mode.test.ts.
+// The runnable agents are derived from the prompt folders (a folder with a SKILL.md), so most cases use a temporary
+// prompts folder and do not depend on which agents ship.
 import { afterEach, describe, expect, it } from 'vitest'
 import Database from 'better-sqlite3'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { setTryItOutMode } from './set-try-it-out-mode.js'
+import { runnableSlugs, setTryItOutMode } from './set-try-it-out-mode.js'
 
 const dirs: string[] = []
-function tmpDb(): string {
-  const d = mkdtempSync(join(tmpdir(), 'mode-gaps-'))
+function tmp(prefix: string): string {
+  const d = mkdtempSync(join(tmpdir(), prefix))
   dirs.push(d)
-  return join(d, 'c.db')
+  return d
 }
+const tmpDb = (): string => join(tmp('mode-gaps-'), 'c.db')
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
 })
+
+/** A prompts folder: each slug gets a folder with a SKILL.md; `bare` slugs get a folder without one. */
+function prompts(slugs: string[], bare: string[] = []): string {
+  const root = tmp('mode-prompts-')
+  for (const s of slugs) {
+    mkdirSync(join(root, s))
+    writeFileSync(join(root, s, 'SKILL.md'), `---\nname: ${s}\n---\n`)
+  }
+  for (const s of bare) mkdirSync(join(root, s))
+  return root
+}
 
 function seed(path: string, rows: Array<{ slug: string; mode?: string; url?: string; tpl?: string }>) {
   const db = new Database(path)
@@ -36,151 +50,107 @@ function read(path: string) {
   return rows as Array<{ slug: string; m: string; u: string | null; t: string | null; title: string }>
 }
 
+describe('runnableSlugs', () => {
+  it('is every prompt folder with a SKILL.md, sorted by name; a folder without one and a loose file are not agents', () => {
+    const dir = prompts(['qto-normalization', 'bms-digital-twin', 'new-pack-agent'], ['half-done'])
+    writeFileSync(join(dir, 'README.md'), 'x')
+    expect(runnableSlugs(dir)).toEqual(['bms-digital-twin', 'new-pack-agent', 'qto-normalization'])
+  })
+
+  it('the shipped folders: every agent with a skill, the 22 of the first releases among them, and no external agent', () => {
+    const shipped = join(process.cwd(), 'data', 'tryitout-prompts')
+    const withSkill = readdirSync(shipped).filter((s) => existsSync(join(shipped, s, 'SKILL.md'))).sort()
+    const slugs = runnableSlugs(shipped)
+    expect(slugs).toEqual(withSkill)
+    expect(slugs.length).toBeGreaterThanOrEqual(22)
+    for (const s of ['etim-classification-repair', 'qto-normalization', 'ifc-ebom-compiler', 'scope-rule-drafter', 'warranty-register-check']) {
+      expect(slugs).toContain(s)
+    }
+    expect(slugs).not.toContain('airo')
+  })
+
+  it('a missing prompts folder throws instead of making nothing runnable', () => {
+    expect(() => runnableSlugs(join(tmpdir(), 'definitely-not-here-xyz'))).toThrow()
+  })
+})
+
 describe('setTryItOutMode edge cases', () => {
+  const SLUGS = ['bms-digital-twin', 'clash-prioritization', 'etim-classification-repair', 'new-pack-agent']
+
   it('sets ABSOLUTE values: stale url and task template on the targeted rows are cleared', () => {
     const p = tmpDb()
-    seed(p, [
-      { slug: 'etim-classification-repair', mode: 'link', url: 'https://z', tpl: 'V' },
-      { slug: 'qto-normalization', mode: 'link', url: 'https://q', tpl: 'W' },
-      { slug: 'clash-prioritization', mode: 'link', url: 'https://c', tpl: 'X' },
-      { slug: 'rfi-generation-from-findings', mode: 'link', url: 'https://r', tpl: 'Y' },
-      { slug: 'product-sourcing-mbom', mode: 'link', url: 'https://p', tpl: 'Z' },
-      { slug: 'quote-comparison', mode: 'link', url: 'https://qc', tpl: 'V' },
-      { slug: 'carbon-epd-enrichment', mode: 'link', url: 'https://ce', tpl: 'W' },
-      { slug: 'cut-sheet-qa', mode: 'link', url: 'https://cs', tpl: 'X' },
-      { slug: 'spooling-and-cutting', mode: 'link', url: 'https://sc', tpl: 'Y' },
-      { slug: 'd2-code-validation', mode: 'link', url: 'https://d2', tpl: 'D' },
-      { slug: 'om-completeness', mode: 'link', url: 'https://om', tpl: 'O' },
-      { slug: 'bms-digital-twin', mode: 'link', url: 'https://bms', tpl: 'B' },
-      { slug: 'daily-report-cross-check', mode: 'link', url: 'https://drc', tpl: 'R' },
-      { slug: 'punch-list-closure-check', mode: 'link', url: 'https://plc', tpl: 'L' },
-      { slug: 'change-order-consistency-check', mode: 'link', url: 'https://coc', tpl: 'C' },
-      { slug: 'safety-observation-classification', mode: 'link', url: 'https://soc', tpl: 'S' },
-      { slug: 'procurement-lead-time-check', mode: 'link', url: 'https://plt', tpl: 'P' },
-      { slug: 'material-delivery-check', mode: 'link', url: 'https://mdc', tpl: 'M' },
-      { slug: 'qc-inspection-record-check', mode: 'link', url: 'https://qcr', tpl: 'Q' },
-      { slug: 'warranty-register-check', mode: 'link', url: 'https://wrc', tpl: 'W' },
-      { slug: 'ifc-ebom-compiler', mode: 'link', url: 'https://iec', tpl: 'I' },
-      { slug: 'scope-rule-drafter', mode: 'link', url: 'https://srd', tpl: 'T' },
-    ])
-    setTryItOutMode(p)
-    const rows = read(p)
-    expect(rows.map((r) => [r.slug, r.m, r.u, r.t])).toEqual([
-      ['bms-digital-twin', 'runnable', null, null],
-      ['carbon-epd-enrichment', 'runnable', null, null],
-      ['change-order-consistency-check', 'runnable', null, null],
-      ['clash-prioritization', 'runnable', null, null],
-      ['cut-sheet-qa', 'runnable', null, null],
-      ['d2-code-validation', 'runnable', null, null],
-      ['daily-report-cross-check', 'runnable', null, null],
-      ['etim-classification-repair', 'runnable', null, null],
-      ['ifc-ebom-compiler', 'runnable', null, null],
-      ['material-delivery-check', 'runnable', null, null],
-      ['om-completeness', 'runnable', null, null],
-      ['procurement-lead-time-check', 'runnable', null, null],
-      ['product-sourcing-mbom', 'runnable', null, null],
-      ['punch-list-closure-check', 'runnable', null, null],
-      ['qc-inspection-record-check', 'runnable', null, null],
-      ['qto-normalization', 'runnable', null, null],
-      ['quote-comparison', 'runnable', null, null],
-      ['rfi-generation-from-findings', 'runnable', null, null],
-      ['safety-observation-classification', 'runnable', null, null],
-      ['scope-rule-drafter', 'runnable', null, null],
-      ['spooling-and-cutting', 'runnable', null, null],
-      ['warranty-register-check', 'runnable', null, null],
-    ])
+    seed(p, SLUGS.map((slug, i) => ({ slug, mode: 'link', url: `https://x${i}`, tpl: `T${i}` })))
+    setTryItOutMode(p, prompts(SLUGS))
+    expect(read(p).map((r) => [r.slug, r.m, r.u, r.t])).toEqual(SLUGS.map((s) => [s, 'runnable', null, null]))
   })
 
-  it('never touches rows other than the targeted targeted slugs', () => {
+  it('a newly added agent folder becomes runnable with no list to edit', () => {
+    const p = tmpDb()
+    seed(p, [...SLUGS.map((slug) => ({ slug })), { slug: 'later-agent' }])
+    const dir = prompts(SLUGS)
+    setTryItOutMode(p, dir)
+    expect(read(p).find((r) => r.slug === 'later-agent')?.m).toBe('none')
+    mkdirSync(join(dir, 'later-agent'))
+    writeFileSync(join(dir, 'later-agent', 'SKILL.md'), '---\nname: later-agent\n---\n')
+    setTryItOutMode(p, dir)
+    expect(read(p).find((r) => r.slug === 'later-agent')?.m).toBe('runnable')
+  })
+
+  it('never touches rows other than the targeted slugs (an external link agent keeps its link)', () => {
     const p = tmpDb()
     seed(p, [
-      { slug: 'etim-classification-repair' },
-      { slug: 'qto-normalization' },
-      { slug: 'clash-prioritization' },
-      { slug: 'rfi-generation-from-findings' },
-      { slug: 'product-sourcing-mbom' },
-      { slug: 'quote-comparison' },
-      { slug: 'carbon-epd-enrichment' },
-      { slug: 'cut-sheet-qa' },
-      { slug: 'spooling-and-cutting' },
-      { slug: 'd2-code-validation' },
-      { slug: 'om-completeness' },
-      { slug: 'bms-digital-twin' },
-      { slug: 'daily-report-cross-check' },
-      { slug: 'punch-list-closure-check' },
-      { slug: 'change-order-consistency-check' },
-      { slug: 'safety-observation-classification' },
-      { slug: 'procurement-lead-time-check' },
-      { slug: 'material-delivery-check' },
-      { slug: 'qc-inspection-record-check' },
-      { slug: 'warranty-register-check' },
-      { slug: 'ifc-ebom-compiler', mode: 'link', url: 'https://iec', tpl: 'I' },
-      { slug: 'scope-rule-drafter', mode: 'link', url: 'https://srd', tpl: 'T' },
-      { slug: 'other-agent', mode: 'link', url: 'https://keep', tpl: 'keep' },
+      ...SLUGS.map((slug) => ({ slug })),
+      { slug: 'airo', mode: 'external', url: 'https://keep', tpl: 'keep' },
       { slug: 'demo-rfi-triage-2', mode: 'runnable' },
+      { slug: 'half-done', mode: 'none' },
     ])
-    setTryItOutMode(p)
-    const other = read(p).filter((r) => r.slug === 'other-agent' || r.slug === 'demo-rfi-triage-2')
+    setTryItOutMode(p, prompts(SLUGS, ['half-done']))
+    const other = read(p).filter((r) => !SLUGS.includes(r.slug))
     expect(other.map((r) => [r.slug, r.m, r.u, r.t])).toEqual([
+      ['airo', 'external', 'https://keep', 'keep'],
       ['demo-rfi-triage-2', 'runnable', null, null],
-      ['other-agent', 'link', 'https://keep', 'keep'],
+      ['half-done', 'none', null, null],
     ])
   })
 
-  it('returns results in the declared order with one changed row each', () => {
+  it('returns results in name order with one changed row each', () => {
     const p = tmpDb()
-    seed(p, [{ slug: 'rfi-generation-from-findings' }, { slug: 'product-sourcing-mbom' }, { slug: 'quote-comparison' }, { slug: 'carbon-epd-enrichment' }, { slug: 'cut-sheet-qa' }, { slug: 'spooling-and-cutting' }, { slug: 'd2-code-validation' }, { slug: 'om-completeness' }, { slug: 'bms-digital-twin' }, { slug: 'daily-report-cross-check' }, { slug: 'punch-list-closure-check' }, { slug: 'change-order-consistency-check' }, { slug: 'safety-observation-classification' }, { slug: 'procurement-lead-time-check' }, { slug: 'material-delivery-check' }, { slug: 'qc-inspection-record-check' }, { slug: 'warranty-register-check' }, { slug: 'clash-prioritization' }, { slug: 'qto-normalization' }, { slug: 'etim-classification-repair' }, { slug: 'ifc-ebom-compiler' }, { slug: 'scope-rule-drafter' }])
-    expect(setTryItOutMode(p)).toEqual([
-      { slug: 'etim-classification-repair', mode: 'runnable', changes: 1 },
-      { slug: 'qto-normalization', mode: 'runnable', changes: 1 },
-      { slug: 'clash-prioritization', mode: 'runnable', changes: 1 },
-      { slug: 'rfi-generation-from-findings', mode: 'runnable', changes: 1 },
-      { slug: 'product-sourcing-mbom', mode: 'runnable', changes: 1 },
-      { slug: 'quote-comparison', mode: 'runnable', changes: 1 },
-      { slug: 'carbon-epd-enrichment', mode: 'runnable', changes: 1 },
-      { slug: 'cut-sheet-qa', mode: 'runnable', changes: 1 },
-      { slug: 'spooling-and-cutting', mode: 'runnable', changes: 1 },
-      { slug: 'd2-code-validation', mode: 'runnable', changes: 1 },
-      { slug: 'om-completeness', mode: 'runnable', changes: 1 },
-      { slug: 'bms-digital-twin', mode: 'runnable', changes: 1 },
-      { slug: 'daily-report-cross-check', mode: 'runnable', changes: 1 },
-      { slug: 'punch-list-closure-check', mode: 'runnable', changes: 1 },
-      { slug: 'change-order-consistency-check', mode: 'runnable', changes: 1 },
-      { slug: 'safety-observation-classification', mode: 'runnable', changes: 1 },
-      { slug: 'procurement-lead-time-check', mode: 'runnable', changes: 1 },
-      { slug: 'material-delivery-check', mode: 'runnable', changes: 1 },
-      { slug: 'qc-inspection-record-check', mode: 'runnable', changes: 1 },
-      { slug: 'warranty-register-check', mode: 'runnable', changes: 1 },
-      { slug: 'ifc-ebom-compiler', mode: 'runnable', changes: 1 },
-      { slug: 'scope-rule-drafter', mode: 'runnable', changes: 1 },
-    ])
+    seed(p, [...SLUGS].reverse().map((slug) => ({ slug })))
+    expect(setTryItOutMode(p, prompts([...SLUGS].reverse()))).toEqual(SLUGS.map((slug) => ({ slug, mode: 'runnable', changes: 1 })))
   })
 
   it('an already-correct row still counts as one change (SQLite counts matched rows)', () => {
     const p = tmpDb()
-    seed(p, [{ slug: 'etim-classification-repair', mode: 'runnable' }, { slug: 'qto-normalization', mode: 'runnable' }, { slug: 'clash-prioritization', mode: 'runnable' }, { slug: 'rfi-generation-from-findings', mode: 'runnable' }, { slug: 'product-sourcing-mbom', mode: 'runnable' }, { slug: 'quote-comparison', mode: 'runnable' }, { slug: 'carbon-epd-enrichment', mode: 'runnable' }, { slug: 'cut-sheet-qa', mode: 'runnable' }, { slug: 'spooling-and-cutting', mode: 'runnable' }, { slug: 'd2-code-validation', mode: 'runnable' }, { slug: 'om-completeness', mode: 'runnable' }, { slug: 'bms-digital-twin', mode: 'runnable' }, { slug: 'daily-report-cross-check', mode: 'runnable' }, { slug: 'punch-list-closure-check', mode: 'runnable' }, { slug: 'change-order-consistency-check', mode: 'runnable' }, { slug: 'safety-observation-classification', mode: 'runnable' }, { slug: 'procurement-lead-time-check', mode: 'runnable' }, { slug: 'material-delivery-check', mode: 'runnable' }, { slug: 'qc-inspection-record-check', mode: 'runnable' }, { slug: 'warranty-register-check', mode: 'runnable' }, { slug: 'ifc-ebom-compiler', mode: 'runnable' }, { slug: 'scope-rule-drafter', mode: 'runnable' }])
-    expect(setTryItOutMode(p).map((r) => r.changes)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+    seed(p, SLUGS.map((slug) => ({ slug, mode: 'runnable' })))
+    expect(setTryItOutMode(p, prompts(SLUGS)).map((r) => r.changes)).toEqual([1, 1, 1, 1])
   })
 
   it('a missing row throws naming that slug', () => {
     const p = tmpDb()
-    seed(p, [{ slug: 'etim-classification-repair' }])
-    expect(() => setTryItOutMode(p)).toThrow(/no row matched slug 'qto-normalization'.*ingest/)
+    seed(p, [{ slug: 'bms-digital-twin' }])
+    expect(() => setTryItOutMode(p, prompts(SLUGS))).toThrow(/no row matched slug 'clash-prioritization'.*ingest/)
   })
 
   it('OBSERVATION: the update is not transactional, so a missing second slug leaves the first row already updated', () => {
     const p = tmpDb()
-    seed(p, [{ slug: 'etim-classification-repair', mode: 'link', url: 'https://x' }])
-    expect(() => setTryItOutMode(p)).toThrow()
+    seed(p, [{ slug: 'bms-digital-twin', mode: 'link', url: 'https://x' }])
+    expect(() => setTryItOutMode(p, prompts(SLUGS))).toThrow()
     const row = read(p)[0]
     expect(row.m).toBe('runnable') // partial application; harmless because values are absolute and re-run converges
     expect(row.u).toBeNull()
   })
 
+  it('the shipped prompt folders against a database without their rows: the first agent in name order is named', () => {
+    const p = tmpDb()
+    seed(p, [])
+    const first = runnableSlugs(join(process.cwd(), 'data', 'tryitout-prompts'))[0]
+    expect(() => setTryItOutMode(p)).toThrow(new RegExp(`no row matched slug '${first}'`))
+  })
+
   it('a database without the agents table throws a SQLite error and closes the handle (file stays usable)', () => {
     const p = tmpDb()
     new Database(p).close()
-    expect(() => setTryItOutMode(p)).toThrow(/no such table|agents/)
+    expect(() => setTryItOutMode(p, prompts(SLUGS))).toThrow(/no such table|agents/)
     const db = new Database(p)
     db.exec('CREATE TABLE z (a)')
     db.close()
@@ -189,16 +159,16 @@ describe('setTryItOutMode edge cases', () => {
   it('a missing database file is created empty by SQLite, then fails on the missing table', () => {
     const p = tmpDb()
     expect(existsSync(p)).toBe(false)
-    expect(() => setTryItOutMode(p)).toThrow(/no such table/)
+    expect(() => setTryItOutMode(p, prompts(SLUGS))).toThrow(/no such table/)
   })
 
   it('a path in a non-existent directory throws instead of creating directories', () => {
-    expect(() => setTryItOutMode(join(tmpdir(), 'definitely-not-here-xyz', 'c.db'))).toThrow()
+    expect(() => setTryItOutMode(join(tmpdir(), 'definitely-not-here-xyz', 'c.db'), prompts(SLUGS))).toThrow()
   })
 
   it('a case-differing slug does not match (slugs are exact)', () => {
     const p = tmpDb()
-    seed(p, [{ slug: 'Etim-Classification-Repair' }, { slug: 'qto-normalization' }, { slug: 'clash-prioritization' }, { slug: 'rfi-generation-from-findings' }, { slug: 'product-sourcing-mbom' }, { slug: 'quote-comparison' }, { slug: 'carbon-epd-enrichment' }, { slug: 'cut-sheet-qa' }, { slug: 'spooling-and-cutting' }, { slug: 'd2-code-validation' }, { slug: 'om-completeness' }, { slug: 'bms-digital-twin' }, { slug: 'daily-report-cross-check' }, { slug: 'punch-list-closure-check' }])
-    expect(() => setTryItOutMode(p)).toThrow(/etim-classification-repair/)
+    seed(p, [{ slug: 'BMS-Digital-Twin' }, ...SLUGS.slice(1).map((slug) => ({ slug }))])
+    expect(() => setTryItOutMode(p, prompts(SLUGS))).toThrow(/bms-digital-twin/)
   })
 })

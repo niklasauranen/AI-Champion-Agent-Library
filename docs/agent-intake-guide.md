@@ -107,15 +107,13 @@ Copy and send (about 100 words):
 
 ## 7. For a runnable agent (Try It Out)
 
-The 22 runnable agents are skills: instructions a model follows on a text input. To make one runnable we need, besides the metadata above:
+The 22 runnable agents are skills: instructions a model follows on a text input. A new model-only agent comes as an **agent pack**: one folder with three files, checked by the author with `npm run agent:check -- <folder>` and added by the maintainers with one command ([agent-pack.md](agent-pack.md)). Start from the example in [templates/agent-pack/](templates/agent-pack/).
 
-- **The skill:** a `SKILL.md` with the steps and the exact output format, written so the model treats the task and the file as data, and ending every result with "Draft for engineer review.".
-- **One synthetic sample input** as plain text, about 6 rows, first line saying it is synthetic. No customer or project data.
-- **The example task:** one sentence a user would type for that sample.
-- **How it works, in plain words:** what goes in, the 2 to 4 steps the model does, what comes out and what the engineer decides (this becomes the flowchart).
-- Optional: anything that must be calculated exactly (dates, sums, joins). That becomes a tested helper tool, written by the maintainers.
+- **`agent.yaml`:** the catalog text in plain words (name, summary, stage, purpose, inputs, outputs, assumptions, gaps), the example task a user would type, and how it works: what goes in, the 2 to 4 steps the model does, what comes out and who reviews it (this becomes the flowchart).
+- **`SKILL.md`:** the steps and the exact output format, written so the model treats the task and the file as data, and ending every result with a "Draft for ... review." line.
+- **`sample-<name>.txt`:** one synthetic sample input as plain text, about 6 to 10 rows, first line saying it is synthetic. No customer or project data.
 
-The maintainers add the rest (the catalog entry details, the example's saved result, checks and tests); see [adding-an-agent.md](adding-an-agent.md).
+Anything that must be calculated exactly (dates, sums, joins) becomes a tested helper tool, written by the maintainers; such an agent is not a pack ([adding-an-agent.md](adding-an-agent.md)). The maintainers record the example's saved result themselves.
 
 ## 8. What happens next, and what we will not do
 

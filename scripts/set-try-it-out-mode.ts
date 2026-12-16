@@ -1,40 +1,29 @@
 import Database from 'better-sqlite3'
+import { existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { isMainModule } from './is-main.js'
 
 const DB_PATH = process.env.CATALOG_DB_PATH ?? './db/catalog.db'
 
-// One-off, idempotent try_it_out_mode UPDATE (D-13 mechanism from
-// scripts/ingest.test.ts). This sets ABSOLUTE values, never deltas, so
-// re-running it any number of times converges on the same end state —
-// no locking needed even if two runs overlap.
+// Idempotent try_it_out_mode UPDATE (D-13 mechanism from scripts/ingest.test.ts). This sets ABSOLUTE values,
+// never deltas, so re-running it any number of times converges on the same end state — no locking needed even if
+// two runs overlap.
 //
-const UPDATES: Array<{ slug: string; mode: string; url: string | null; taskTemplate: string | null }> = [
-  { slug: 'etim-classification-repair', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'qto-normalization', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'clash-prioritization', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'rfi-generation-from-findings', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'product-sourcing-mbom', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'quote-comparison', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'carbon-epd-enrichment', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'cut-sheet-qa', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'spooling-and-cutting', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'd2-code-validation', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'om-completeness', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'bms-digital-twin', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'daily-report-cross-check', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'punch-list-closure-check', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'change-order-consistency-check', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'safety-observation-classification', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'procurement-lead-time-check', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'material-delivery-check', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'qc-inspection-record-check', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'warranty-register-check', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'ifc-ebom-compiler', mode: 'runnable', url: null, taskTemplate: null },
-  { slug: 'scope-rule-drafter', mode: 'runnable', url: null, taskTemplate: null },
+// Runnable = the agent has a skill: every data/tryitout-prompts/<slug>/ folder with a SKILL.md, in name order.
+// There is no list to keep: an agent added with `npm run agent:add` (docs/agent-pack.md) is runnable on the next
+// ingest. External agents (AIRO) have no prompt folder and are not touched.
+export const PROMPTS_DIR = process.env.TRYITOUT_PROMPTS_DIR ?? './data/tryitout-prompts'
 
-]
+/** The slugs of the runnable agents: prompt folders holding a SKILL.md, sorted by name. */
+export function runnableSlugs(promptsDir: string = PROMPTS_DIR): string[] {
+  return readdirSync(promptsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(promptsDir, d.name, 'SKILL.md')))
+    .map((d) => d.name)
+    .sort()
+}
 
-export function setTryItOutMode(dbPath: string): Array<{ slug: string; mode: string; changes: number }> {
+export function setTryItOutMode(dbPath: string, promptsDir: string = PROMPTS_DIR): Array<{ slug: string; mode: string; changes: number }> {
+  const updates = runnableSlugs(promptsDir).map((slug) => ({ slug, mode: 'runnable', url: null, taskTemplate: null }))
   const db = new Database(dbPath)
   const stmt = db.prepare(
     `UPDATE agents SET try_it_out_mode = ?, try_it_out_url = ?, try_it_out_task_template = ? WHERE slug = ?`
@@ -43,7 +32,7 @@ export function setTryItOutMode(dbPath: string): Array<{ slug: string; mode: str
   const results: Array<{ slug: string; mode: string; changes: number }> = []
 
   try {
-    for (const update of UPDATES) {
+    for (const update of updates) {
       const result = stmt.run(update.mode, update.url, update.taskTemplate, update.slug)
       if (result.changes === 0) {
         throw new Error(

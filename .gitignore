@@ -16,3 +16,7 @@ override.tryitout.yml
 .claude/
 # Built by scripts/build-skill-helpers.ts (npm run skills:build)
 skill-helpers/
+# Local confidential-word list for npm run agent:add / agent:record (docs/agent-pack.md); never committed
+.confidential-words
+# Received agent packs waiting to be added (docs/agent-pack.md)
+agent-packs/

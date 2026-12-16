@@ -16,3 +16,6 @@ docs/
 !data/tryitout-prompts/**/*.md
 # Built by scripts/build-skill-helpers.ts (npm run skills:build)
 skill-helpers/
+# Local confidential-word list and received agent packs (docs/agent-pack.md)
+.confidential-words
+agent-packs/

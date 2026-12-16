@@ -139,7 +139,7 @@ src/
     ├── login, logout, health, mcp-test, admin, compare, pipelines, pipelines/[slug]
     ├── agents/[slug]/skill.zip, agents/[slug]/agent-card.json
     └── api/ search, tryitout/jobs, try-out, llm/v1/chat/completions, mcp-generate, mcp-test/runs, local-mcp
-scripts/                                 # ingest, set-try-it-out-mode, validate-submission, validate-entries,
+scripts/                                 # ingest, set-try-it-out-mode, agent-pack, validate-submission, validate-entries,
                                          # generate-mcp, mcp-test, smoke, tryout-run, smoke-agent, the agents'
                                          # helper CLIs, fixtures/generate-scale, smoke-pi-runner, probe-openai-model
 skill-helpers/                           # generated, gitignored: helper scripts for the skill download (npm run skills:build)
@@ -416,7 +416,7 @@ npm test -- --watch       # watch mode
 npm run dev
 #  1. drizzle-kit push                    apply schema changes to db/catalog.db
 #  2. tsx scripts/ingest.ts               ingest data/agents/*.yaml (+ embeddings) into SQLite
-#  3. tsx scripts/set-try-it-out-mode.ts  try_it_out_mode = runnable for the 22 runnable agents
+#  3. tsx scripts/set-try-it-out-mode.ts  try_it_out_mode = runnable for every prompt folder with a SKILL.md
 #  4. tsx scripts/build-skill-helpers.ts  skill-helpers/*.mjs for the skill download
 #  5. vite dev                            dev server on :5173 with HMR
 
@@ -433,7 +433,7 @@ Environment variables: the complete table with defaults (flags, auth, Try It Out
 
 ### npm scripts
 
-`dev`, `build`, `preview`, `test`, `check`, `ingest`, `fixtures:scale`, `validate-submission`, `validate-entries`, `generate-mcp`, `mcp-test`, `mcp-propose-eval`, `tryout:configure`, `skills:build`, `smoke`, `bench`, `db:push` (definitions in `package.json`; descriptions in README "npm scripts").
+`dev`, `build`, `preview`, `test`, `check`, `ingest`, `fixtures:scale`, `validate-submission`, `validate-entries`, `generate-mcp`, `mcp-test`, `mcp-propose-eval`, `tryout:configure`, `agent:check`, `agent:add`, `agent:record`, `skills:build`, `smoke`, `bench`, `db:push` (definitions in `package.json`; descriptions in README "npm scripts").
 
 ---
 
@@ -487,7 +487,7 @@ Related non-flag switches: `MCP_TESTER_RUNTIME=container`, `SEARCH_EMBEDDINGS=of
 
 ## Try It Out
 
-Modes `none | external | runnable` per agent; `npm run tryout:configure` makes the 22 agents in `scripts/set-try-it-out-mode.ts` runnable. Per agent, `data/tryitout-prompts/<slug>/` holds the skill, the synthetic sample, the example and its saved result, and the flowchart text. Around the model run: the example and saved-example shortcut ([docs/tryitout-example.md](docs/tryitout-example.md), [docs/tryitout-saved-example.md](docs/tryitout-saved-example.md)), the upload preview and format check (`src/lib/inputFormat.ts`), the row anchor before the run and the post-run tool check, gap fill and completion after it ([docs/tryitout-post-run-check.md](docs/tryitout-post-run-check.md)), the result view (`ResultView.svelte`) and the skill download ([docs/skill-download.md](docs/skill-download.md)). Runnable agents use the job API in `docs/job-api-contract.md` (`/api/tryitout/jobs`). Backends: the container-backed Pi runner (`src/lib/server/tryitout/`: `leaseManager`, `runtimeDockerode`, `llmProxy`, `piRunner`, `service`, configured by `runnerConfig.ts` and the `PI_*` variables) with fallback to the direct model call (`tryItOutRunner.ts`, `OPENAI_API_KEY`). The real API key never enters a container; containers call `/api/llm/v1` with a per-lease token. Containers carry the label `aic.owner` (`APP_INSTANCE_NAME`) for the start-up orphan sweep.
+Modes `none | external | runnable` per agent; `npm run tryout:configure` makes every agent with a `data/tryitout-prompts/<slug>/SKILL.md` runnable; a model-only agent is added from an author's agent pack with `npm run agent:add` ([docs/agent-pack.md](docs/agent-pack.md)). Per agent, `data/tryitout-prompts/<slug>/` holds the skill, the synthetic sample, the example and its saved result, and the flowchart text. Around the model run: the example and saved-example shortcut ([docs/tryitout-example.md](docs/tryitout-example.md), [docs/tryitout-saved-example.md](docs/tryitout-saved-example.md)), the upload preview and format check (`src/lib/inputFormat.ts`), the row anchor before the run and the post-run tool check, gap fill and completion after it ([docs/tryitout-post-run-check.md](docs/tryitout-post-run-check.md)), the result view (`ResultView.svelte`) and the skill download ([docs/skill-download.md](docs/skill-download.md)). Runnable agents use the job API in `docs/job-api-contract.md` (`/api/tryitout/jobs`). Backends: the container-backed Pi runner (`src/lib/server/tryitout/`: `leaseManager`, `runtimeDockerode`, `llmProxy`, `piRunner`, `service`, configured by `runnerConfig.ts` and the `PI_*` variables) with fallback to the direct model call (`tryItOutRunner.ts`, `OPENAI_API_KEY`). The real API key never enters a container; containers call `/api/llm/v1` with a per-lease token. Containers carry the label `aic.owner` (`APP_INSTANCE_NAME`) for the start-up orphan sweep.
 
 ## Pipelines
 

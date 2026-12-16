@@ -2,6 +2,8 @@
 
 A checklist for maintainers adding a catalog agent to this repo. `<slug>` is the agent's file and folder name (lowercase, hyphens), for example `warranty-register-check`. Use an existing agent as a model: `warranty-register-check` has every part except the post-run check, and `ifc-ebom-compiler` has that too.
 
+**A model-only agent from an author** (no tool before or after the model) does not need this checklist: the author sends an agent pack, one folder with `agent.yaml`, `SKILL.md` and a synthetic sample, and `npm run agent:add` writes sections 1 to 3 ([agent-pack.md](agent-pack.md)). `npm run agent:record` then records its saved result. Use this checklist for agents with a tool, for DDC-based agents and for changes to existing agents.
+
 How much you need depends on how far the agent goes:
 
 | Goal | Sections |
@@ -35,16 +37,16 @@ npm run validate-entries -- data/agents/<slug>.yaml
 | `data/tryitout-prompts/<slug>/sample-<name>.txt` | Synthetic sample input. The name must match `sample-*.txt` and the first line must say it is synthetic (checked by `src/lib/server/tryItOutExample.test.ts`). |
 | `data/tryitout-prompts/<slug>/example.yaml` | Default `task` and `file`, optionally `result` and `result_label`. Every prompt folder must have one. See [tryitout-example.md](tryitout-example.md). |
 | `data/tryitout-prompts/<slug>/flow.yaml` | The "How this agent works" flowchart on the agent page, in plain words: input, 2 to 4 model steps, output, review, and text for each tool step the agent has (checked against the code). See [agent-flowcharts.md](agent-flowcharts.md). |
-| `data/tryitout-prompts/<slug>/example-result.md` | The saved result for the unchanged example: "Show example result", and Run answers from it without a model call. With a helper, it is the answer key in section 4: write it from the skill's output format, check it with the helper, and never present it as a model run. Without a helper, record one model run on the unchanged example and save its `result.md` as it came out, after a person has read it against the skill. Name `result` and a `result_label` that says which in `example.yaml` ([tryitout-saved-example.md](tryitout-saved-example.md)). Every runnable agent has one today. |
-| `scripts/set-try-it-out-mode.ts` | Add `{ slug: '<slug>', mode: 'runnable', url: null, taskTemplate: null }` to `UPDATES`. |
-| `scripts/set-try-it-out-mode.gaps.test.ts` | Add the slug to the hard-coded lists (seeded slugs and the expected results in declared order); they fail otherwise. |
+| `data/tryitout-prompts/<slug>/example-result.md` | The saved result for the unchanged example: "Show example result", and Run answers from it without a model call. With a helper, it is the answer key in section 4: write it from the skill's output format, check it with the helper, and never present it as a model run. Without a helper, record one model run on the unchanged example with `npm run agent:record -- <slug>` (the app running locally), and have a person read it against the skill. Name `result` and a `result_label` that says which in `example.yaml` (`agent:record` writes both) ([tryitout-saved-example.md](tryitout-saved-example.md)). Every runnable agent has one today. |
+
+Nothing else to list: every prompt folder with a `SKILL.md` is runnable (`scripts/set-try-it-out-mode.ts`, run by `npm run tryout:configure` in `dev` and `build`).
 
 ## 3. Shared lists and snapshots (required)
 
 | File | What to do |
 |---|---|
 | `scripts/__golden__/flag-off.json` | Regenerate: `UPDATE_GOLDEN=1 npx vitest run scripts/flag-off.golden.test.ts`. Any new or changed entry changes this snapshot; without it `flag-off.golden`, `flag-regression` and `ingest.allformats.hinted` fail. Later edits to the entry (a new `github_url`, for example) need the same step. |
-| `scripts/check-ddc-decoupling.sh` | Add the slug to `SLUGS` so the gate covers the entry, prompts and spec. |
+| `scripts/check-ddc-decoupling.sh` | Nothing for a runnable agent: the gate scans every prompt folder with a `SKILL.md`. Add a DDC-based agent to `SLUGS` by name (`scripts/ddc-labels.extras.test.ts` checks the names there). |
 | `docs/consortium-agents-inventory.md` | One row for the agent. |
 | `docs/consortium-agents-gaps.md` | One `G-` row for each item in `metadata.gaps`. |
 | `docs/third-party-notices.md` | Only when built on or inspired by a DDC skill; the label must equal `metadata.attribution`. |

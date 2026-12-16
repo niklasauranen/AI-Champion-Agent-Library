@@ -90,8 +90,9 @@ describe('setTryItOutMode', () => {
     db.exec(CREATE_TABLE_SQL)
     db.close()
 
-    // No ingest run — the agents table is empty, so targeted slugs are missing.
-    expect(() => setTryItOutMode(TEST_DB)).toThrow(/no row matched slug 'etim-classification-repair'/)
+    // No ingest run — the agents table is empty, so targeted slugs are missing. The runnable agents are the prompt
+    // folders with a SKILL.md in name order, so the first one in that order is named.
+    expect(() => setTryItOutMode(TEST_DB)).toThrow(/no row matched slug '[a-z0-9-]+' — run ingest/)
   })
 
   it('is idempotent — running twice leaves the same end state', async () => {

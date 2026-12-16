@@ -1,0 +1,14 @@
+# SYNTHETIC SAMPLE - invented data. Workers, ids and trades are invented; no real crew or project.
+## CREW LIST
+worker_id,name,trade
+W-01,Worker One,carpenter
+W-02,Worker Two,electrician
+W-03,Worker Three,plumber
+W-04,Worker Four,carpenter
+W-05,Worker Five,painter
+## ATTENDANCE SHEET
+worker_id,signed
+W-01,yes
+W-02,yes
+W-04,no
+W-07,yes
