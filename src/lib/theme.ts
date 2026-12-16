@@ -1,14 +1,15 @@
 import { uiDarkModeEnabled } from './themeFlag.js'
 
 /** UI-02 theme preference helpers. Preference lives in a plain cookie only (D-381). */
-export type Theme = 'light' | 'dark' | 'system'
-export const THEMES: readonly Theme[] = ['light', 'dark', 'system']
+// Light is the basic theme; dark is the secondary one, applied only when the visitor picks it with the toggle.
+export type Theme = 'light' | 'dark'
+export const THEMES: readonly Theme[] = ['light', 'dark']
 export const THEME_COOKIE = 'aic_theme'
 export const THEME_MAX_AGE = 60 * 60 * 24 * 365
 
-/** Whitelist parse: anything unknown (or absent) is "system". */
+/** Whitelist parse: only a stored "dark" gives the dark theme; anything else (or nothing) is light. */
 export function parseTheme(v: string | null | undefined): Theme {
-  return v === 'light' || v === 'dark' || v === 'system' ? v : 'system'
+  return v === 'dark' ? 'dark' : 'light'
 }
 
 /** Layout load keys; absent when the flag is off so flag-off data is unchanged. */

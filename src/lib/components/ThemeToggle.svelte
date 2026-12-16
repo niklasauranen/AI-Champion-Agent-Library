@@ -1,15 +1,12 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
+  import { untrack } from 'svelte'
   import { themeCookieString, type Theme } from '$lib/theme.js'
 
   // A small sun/moon button at the end of the top bar (UI_DARK_MODE). It shows what a click switches to: a moon in the
-  // light theme, a sun in the dark one. Until the visitor clicks, the stored theme is "system" and the page follows the
-  // device setting (src/app.css); the browser then tells which one that is.
-  let { theme: initial = 'system' }: { theme?: Theme } = $props()
+  // light theme, a sun in the dark one. Light is the basic theme: the page is light until the visitor picks dark here,
+  // whatever the device setting is, and the choice is kept in a cookie.
+  let { theme: initial = 'light' }: { theme?: Theme } = $props()
   let dark = $state(untrack(() => initial) === 'dark')
-  onMount(() => {
-    if (untrack(() => initial) === 'system') dark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? false
-  })
 
   function toggle() {
     dark = !dark

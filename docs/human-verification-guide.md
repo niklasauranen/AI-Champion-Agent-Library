@@ -58,7 +58,7 @@ Keyboard walk of catalog and detail (skip link, focus order, visible focus ring,
 | Kinds (Phase 13) `13-HUMAN-UAT.md` | `/catalog`, `/agents/example-review-team` | Kind badge on non-agent cards; "Type" filter appears and `?kind=system` filters; system page shows kind badge, Members and topology, no language-model line, no runnable Try It Out |
 | Raw spec viewer (UI-04) `.planning/exploration/E1-spec-viewer.md` | any agent page | "Raw spec" toggles with Enter/Space; YAML is readable, scrolls with the keyboard; tokens show `[redacted]` |
 | Compare (DISC-02) `E4-compare.md` | `/catalog`, `/compare` | Tick 2–3 cards with Space; 4th box disables; selection survives paging/filtering; "Compare selected" table is readable on phone width; differences are marked |
-| Dark mode (UI-02) `E5-dark-mode.md` | sun/moon button at the right end of the top bar | Every page legible in dark; borders, placeholders, disabled buttons, translucent backgrounds; "System" follows your OS setting; reload keeps the choice, no flash |
+| Dark mode (UI-02) `E5-dark-mode.md` | sun/moon button at the right end of the top bar | Every page legible in dark; borders, placeholders, disabled buttons, translucent backgrounds; light by default, even with a dark OS setting; dark only after a click; reload keeps the choice, no flash |
 | Generate MCP (Phase 14) `14-HUMAN-UAT.md` | agent page, Customize, Generate MCP | Paste `src/lib/mcpgen/testing/fixtures/acme-openapi.yaml`, Generate: a zip downloads; paste a fake `sk-` token: rejected without echoing it |
 | MCP test platform (Phase 15) `15-HUMAN-UAT.md` | `/mcp-test` (also in Customize) | Run the fake "good" variant: progress shows, report downloads, score 100 with the pending-case note; a flawed variant shows failed checks and flags |
 

@@ -38,9 +38,11 @@ describe('ThemeToggle', () => {
     expect(document.cookie).toContain('aic_theme=light')
   })
 
-  it('"system" (no choice yet) follows the device setting', async () => {
+  it('light is the basic theme: with no choice yet it stays light even on a dark device', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(prefers-color-scheme: dark)' }))
-    render(ThemeToggle, { theme: 'system' })
-    expect(await screen.findByRole('button', { name: 'Switch to light theme' })).toBeTruthy()
+    render(ThemeToggle)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeTruthy()
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
   })
 })

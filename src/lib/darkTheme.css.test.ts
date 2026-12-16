@@ -11,25 +11,24 @@ function varsIn(block: string): Record<string, string> {
 
 describe('app.css dark theme block', () => {
   const dark = /html\[data-theme="dark"\]\s*\{([^}]*)\}/.exec(css)
-  const system = /@media \(prefers-color-scheme: dark\)\s*\{\s*html\[data-theme="system"\]\s*\{([^}]*)\}/.exec(css)
 
   it('declares the attribute-keyed dark variant', () => {
     expect(css).toContain('@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));')
   })
-  it('dark and system blocks both exist and set color-scheme', () => {
+  it('the dark block exists and sets color-scheme', () => {
     expect(dark).not.toBeNull()
-    expect(system).not.toBeNull()
     expect(dark![1]).toContain('color-scheme: dark')
-    expect(system![1]).toContain('color-scheme: dark')
   })
-  it('both blocks carry exactly the DARK_OKLCH values the AA proof checks', () => {
+  it('light is the basic theme: the device setting never turns dark mode on', () => {
+    expect(css).not.toMatch(/prefers-color-scheme/)
+    expect(css).not.toContain('data-theme="system"')
+  })
+  it('the dark block carries exactly the DARK_OKLCH values the AA proof checks', () => {
     expect(varsIn(dark![1])).toEqual(DARK_OKLCH)
-    expect(varsIn(system![1])).toEqual(DARK_OKLCH)
   })
   it('nothing dark is applied outside the attribute-keyed selectors', () => {
     const outside = css
       .replace(/html\[data-theme="dark"\]\s*\{[^}]*\}/, '')
-      .replace(/@media \(prefers-color-scheme: dark\)[\s\S]*$/, '')
     expect(outside).not.toMatch(/color-scheme/)
     expect(outside).not.toMatch(/--color-(white|gray-\d+):/)
   })

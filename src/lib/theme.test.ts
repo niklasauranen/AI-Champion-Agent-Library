@@ -20,8 +20,13 @@ describe('theme helpers', () => {
   it('whitelists the cookie value', () => {
     expect(parseTheme('dark')).toBe('dark')
     expect(parseTheme('light')).toBe('light')
-    expect(parseTheme('"><script>')).toBe('system')
-    expect(parseTheme(undefined)).toBe('system')
+    expect(parseTheme('"><script>')).toBe('light')
+  })
+  it('light is the basic theme: no cookie, or the old "system" value, gives light', () => {
+    expect(parseTheme(undefined)).toBe('light')
+    expect(parseTheme('')).toBe('light')
+    expect(parseTheme('system')).toBe('light')
+    expect(layoutThemeData(undefined, { UI_DARK_MODE: '1' })).toEqual({ themeEnabled: true, theme: 'light' })
   })
   it('flag off adds no loader keys', () => {
     expect(layoutThemeData('dark', {})).toEqual({})
@@ -62,5 +67,10 @@ describe('resolveWithTheme', () => {
     const out = opts.transformPageChunk!({ html: '<html lang="en"><head></head>', done: true })
     expect(out).toBe('<html lang="en" data-theme="dark"><head></head>')
     expect(out).not.toContain('<script')
+  })
+  it('flag on, no cookie: stamps the light theme', () => {
+    const resolve = vi.fn((_e: unknown, o?: { transformPageChunk?: (i: { html: string; done: boolean }) => string }) => o)
+    const opts = resolveWithTheme({ cookies: { get: () => undefined } }, resolve, { UI_DARK_MODE: '1' })!
+    expect(opts.transformPageChunk!({ html: '<html lang="en"><head></head>', done: true })).toBe('<html lang="en" data-theme="light"><head></head>')
   })
 })
